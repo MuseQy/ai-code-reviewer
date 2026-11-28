@@ -37,7 +37,7 @@ func TestDemoClientAgainstSeparateProcesses(t *testing.T) {
 	admin, webhook, githubAddr := freeAddress(t), freeAddress(t), freeAddress(t)
 	env := []string{"DATABASE_URL=" + options.URL, "RABBITMQ_URL=" + raw, "QUEUE_PREFIX=" + prefix,
 		"HTTP_ADDR=" + admin, "WEBHOOK_ADDR=" + webhook, "GITHUB_API_URL=http://" + githubAddr,
-		"GITHUB_WEBHOOK_SECRET=cli-test-secret", "GITHUB_ALLOWED_REPOS=acme/demo", "GITHUB_TOKEN=",
+		"GITHUB_WEBHOOK_SECRET=reviewer-cli-test-secret", "GITHUB_ALLOWED_REPOS=acme/demo", "GITHUB_TOKEN=",
 		"REVIEW_MODE=demo", "DEMO_DELAY=0s", "LLM_TIMEOUT=2s", "GITHUB_TIMEOUT=2s", "DB_TIMEOUT=3s",
 		"TASK_TIMEOUT=8s", "TASK_LEASE=20s", "DB_MAX_OPEN_CONNS=4", "DB_MAX_IDLE_CONNS=2"}
 	// fake-github 使用单独的命令参数控制端口；其余命令通过环境变量配置。
