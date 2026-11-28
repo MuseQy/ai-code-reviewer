@@ -1,0 +1,14 @@
+# 手动创建：返回 202 与 task_id；没有同步报告。
+POST http://127.0.0.1:8091/reviews
+Content-Type: application/json
+
+{"language":"go","code":"func divide(a,b int) int { return a/b }"}
+
+### 把下面 ID 替换为创建响应中的 task_id，反复 GET 观察状态。
+GET http://127.0.0.1:8091/reviews/review-替换成实际ID
+
+### 历史失败任务。
+GET http://127.0.0.1:8091/reviews?status=failed&limit=20&offset=0
+
+### API 接收能力；只检查数据库，不检查 Worker。
+GET http://127.0.0.1:8091/ready

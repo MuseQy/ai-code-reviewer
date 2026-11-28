@@ -1,0 +1,49 @@
+{
+  "attempts": 3,
+  "lease_until": null,
+  "next_attempt_at": "2026-09-17T19:24:09.789607+08:00",
+  "last_error_code": "upstream_error",
+  "source": {
+    "delivery_id": "local-1789644234476894000",
+    "event": "push",
+    "action": "",
+    "repo": "acme/demo",
+    "base_sha": "1111111111111111111111111111111111111111",
+    "head_sha": "2222222222222222222222222222222222222222",
+    "ref": "refs/heads/main",
+    "pr_number": 0
+  },
+  "changes": {
+    "merge_base_sha": "1111111111111111111111111111111111111111",
+    "files": [
+      {
+        "path": "divide.go",
+        "status": "modified",
+        "patch": "@@ -1,5 +1,5 @@\n package demo\n \n func divide(a, b int) int {\n-    return 0\n+    return a / b\n }",
+        "added_lines": [
+          4
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "path": "logo.png",
+        "reason": "patch_unavailable"
+      }
+    ]
+  },
+  "repo": "acme/demo",
+  "commit_id": "2222222222222222222222222222222222222222",
+  "file": "",
+  "error": {
+    "code": "upstream_error",
+    "message": "大模型调用失败"
+  },
+  "updated_at": "2026-09-17T11:24:09.789607Z",
+  "id": "review-3aac9945cd5339ca41b75744c47a8eb3",
+  "language": "diff",
+  "code": "",
+  "status": "failed",
+  "result": null,
+  "created_at": "2026-09-17T11:23:54.481247Z"
+}

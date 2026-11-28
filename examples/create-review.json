@@ -1,0 +1,7 @@
+{
+  "language": "go",
+  "code": "func divide(a, b int) int {\n    return a / b\n}",
+  "repo": "acme/ai-code-reviewer",
+  "commit_id": "demo-commit-001",
+  "file": "divide.go"
+}

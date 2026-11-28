@@ -1,0 +1,1890 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Review Desk · AI 代码审查工作台</title>
+  <style>
+    :root {
+      --ink: #202a35;
+      --muted: #586675;
+      --line: #dbe2e6;
+      --bg: #f2f5f6;
+      --paper: #fff;
+      --teal: #106c61;
+      --mint: #b6efd6;
+      --night: #192936;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+      --sans: Inter, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 1rem;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.6 var(--sans);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    select {
+      cursor: pointer;
+    }
+
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary {
+      outline-offset: 3px;
+    }
+
+    :focus-visible {
+      outline: 3px solid #218c86;
+    }
+
+    button:disabled {
+      opacity: .48;
+      cursor: default;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: white;
+      color: var(--ink);
+      padding: 6px 11px;
+    }
+
+    button:not(:disabled):hover {
+      border-color: #94b3b0;
+      background: #f2f9f6;
+    }
+
+    a {
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .wrap {
+      width: min(1450px, 94%);
+      margin: auto;
+    }
+
+    .mast {
+      background: #142630;
+      color: #fff;
+      border-bottom: 3px solid #8cd4b7;
+    }
+
+    .mast .wrap,
+    .mast-left,
+    .brand,
+    .nav,
+    .signals,
+    .row,
+    .card-top,
+    .panel-head,
+    .head-actions,
+    .actions,
+    .history-foot,
+    .tabs,
+    .toolbox {
+      display: flex;
+      align-items: center;
+    }
+
+    .mast .wrap {
+      min-height: 61px;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .mast-left {
+      gap: 34px;
+    }
+
+    .brand {
+      gap: 9px;
+      color: white;
+      font: 650 19px/1 var(--sans);
+      letter-spacing: -.04em;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brandmark,
+    .card-icon,
+    .smallmark {
+      display: inline-grid;
+      place-items: center;
+      font: 700 13px/1 var(--mono);
+    }
+
+    .brandmark {
+      height: 31px;
+      width: 33px;
+      border: 1px solid #90d8b4;
+      border-radius: 8px;
+      background: var(--mint);
+      color: #123e31;
+    }
+
+    .nav {
+      gap: 20px;
+    }
+
+    .nav a {
+      color: #d1dadc;
+      font-size: 13px;
+    }
+
+    .signals {
+      gap: 8px;
+    }
+
+    .signal {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #243640;
+      border: 1px solid #40515b;
+      color: #e1ebea;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+
+    .signal::before,
+    .badge::before {
+      content: "";
+      border-radius: 50%;
+      width: 7px;
+      height: 7px;
+      background: #92a1ad;
+      flex: none;
+    }
+
+    .signal.ok::before {
+      background: #88dfaf;
+    }
+
+    .signal.no::before {
+      background: #ff908d;
+    }
+
+    main {
+      padding: 25px 0 40px;
+    }
+
+    .page-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin: 0 0 19px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(25px, 2.4vw, 36px);
+      letter-spacing: -.04em;
+      line-height: 1.26;
+    }
+
+    h2 {
+      font-size: 18px;
+      letter-spacing: -.025em;
+    }
+
+    h3 {
+      font-size: 14px;
+    }
+
+    .head-actions,
+    .actions,
+    .toolbox {
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .small,
+    .muted {
+      color: var(--muted);
+    }
+
+    .small {
+      font-size: 12px;
+    }
+
+    .mono,
+    .stat,
+    .num,
+    .money,
+    .tag,
+    .badge {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono,
+    .num,
+    .money {
+      font-family: var(--mono);
+    }
+
+    .ghost {
+      background: transparent;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .metric,
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--paper);
+      box-shadow: 0 2px 4px #182a3910;
+    }
+
+    .metric {
+      padding: 14px 17px 12px;
+      min-width: 0;
+    }
+
+    .metric.featured {
+      background: #dff3e9;
+      border-color: #b6d9c7;
+    }
+
+    .card-top,
+    .panel-head,
+    .history-foot {
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-top {
+      font-weight: 600;
+      color: #42525d;
+    }
+
+    .card-icon,
+    .smallmark {
+      width: 25px;
+      height: 25px;
+      color: #356b60;
+      background: #e8f3ee;
+      border-radius: 6px;
+    }
+
+    .featured .card-icon {
+      background: #c7e6d7;
+    }
+
+    .stat {
+      display: block;
+      font: 650 clamp(25px, 2.4vw, 35px)/1.3 var(--sans);
+      letter-spacing: -.055em;
+      margin: 6px 0 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .metric .small {
+      display: block;
+      line-height: 1.5;
+    }
+
+    .note {
+      color: #8c412e;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .note:not(:empty) {
+      margin: 7px 0;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(280px, .85fr) minmax(0, 1.3fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .smallmark {
+      background: #e7f2ee;
+      color: var(--teal);
+      width: 29px;
+      height: 29px;
+    }
+
+    .panel-body {
+      padding: 16px 18px;
+    }
+
+    .formgrid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    label span {
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      background: #fff;
+      border: 1px solid #cdd7dc;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 7px 9px;
+      min-height: 35px;
+      max-width: 100%;
+    }
+
+    .formgrid input,
+    .formgrid select {
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .wide {
+      grid-column: 1/-1;
+    }
+
+    .editor {
+      border: 1px solid #253641;
+      border-radius: 9px;
+      overflow: hidden;
+      margin: 5px 0 13px;
+      background: var(--night);
+    }
+
+    .editor-bar {
+      background: #233743;
+      color: #cad8dc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 11px;
+      font: 12px var(--mono);
+      gap: 8px;
+    }
+
+    .lights {
+      color: #a9ccb9;
+      letter-spacing: 4px;
+    }
+
+    .editor textarea {
+      display: block;
+      width: 100%;
+      height: 163px;
+      resize: vertical;
+      min-height: 100px;
+      border: 0;
+      padding: 12px;
+      color: #e3f4ee;
+      background: var(--night);
+      font: 14px/1.65 var(--mono);
+      tab-size: 4;
+    }
+
+    .editor textarea::placeholder {
+      color: #a0b5bd;
+    }
+
+    .editor textarea:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .primary {
+      background: #146d5d;
+      color: white;
+      border-color: #146d5d;
+      font-weight: 650;
+    }
+
+    .primary:not(:disabled):hover {
+      background: #10594e;
+      border-color: #10594e;
+    }
+
+    .submit {
+      width: 100%;
+      padding: 9px;
+      margin-top: 7px;
+    }
+
+    .submit span {
+      margin-left: 8px;
+    }
+
+    .sample {
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .form-msg {
+      font-size: 13px;
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      text-align: center;
+      min-height: 330px;
+      padding: 26px;
+      gap: 9px;
+      color: var(--muted);
+      background: radial-gradient(ellipse at 50% 52%, #eff8f4 0, transparent 64%);
+    }
+
+    .empty strong {
+      color: var(--ink);
+      font-size: 17px;
+    }
+
+    .empty-icon {
+      width: 76px;
+      height: 62px;
+      margin-bottom: 8px;
+      display: grid;
+      place-content: center;
+      border-radius: 12px;
+      border: 1px solid #a8c9be;
+      background: #e0f1e8;
+      box-shadow: 5px 5px 0 #c8dfd4;
+      font: 600 23px var(--mono);
+      color: #397764;
+    }
+
+    .badge,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 20px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .tag {
+      background: #ecf1f3;
+      color: #425562;
+      padding: 2px 9px;
+    }
+
+    .badge {
+      background: #edf1f4;
+      color: #455867;
+      padding: 2px 8px;
+    }
+
+    .badge.completed,
+    .badge.succeeded {
+      background: #e0f3e8;
+      color: #246445;
+    }
+
+    .badge.completed::before,
+    .badge.succeeded::before {
+      background: #419968;
+    }
+
+    .badge.running,
+    .badge.started {
+      background: #e4ecfc;
+      color: #345b9f;
+    }
+
+    .badge.running::before,
+    .badge.started::before {
+      background: #5a80cd;
+    }
+
+    .badge.pending {
+      background: #fbefd6;
+      color: #815f1b;
+    }
+
+    .badge.pending::before {
+      background: #c3983a;
+    }
+
+    .badge.failed {
+      background: #fbe6e3;
+      color: #9e4136;
+    }
+
+    .badge.failed::before {
+      background: #c45c50;
+    }
+
+    .summary {
+      display: grid;
+      gap: 9px;
+    }
+
+    .task-caption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .task-id {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .flow {
+      display: flex;
+      align-items: center;
+      margin: 5px 0;
+      list-style: none;
+      padding: 0;
+      gap: 5px;
+    }
+
+    .flow li {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #6b7783;
+      font-size: 12px;
+    }
+
+    .flow li+li:before {
+      content: "";
+      height: 1px;
+      width: clamp(12px, 2vw, 34px);
+      background: #bfcbd1;
+    }
+
+    .flow i {
+      width: 8px;
+      height: 8px;
+      border: 1px solid #86949e;
+      border-radius: 50%;
+    }
+
+    .flow .passed i {
+      background: #7ab5a1;
+      border-color: #7ab5a1;
+    }
+
+    .flow .current {
+      color: var(--ink);
+      font-weight: bold;
+    }
+
+    .flow .current i {
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .flow .busy i {
+      animation: pulse 1.3s infinite;
+    }
+
+    .flow .bad i {
+      background: #b74a40;
+      border-color: #b74a40;
+    }
+
+    @keyframes pulse {
+      50% {
+        box-shadow: 0 0 0 4px #10735d20;
+      }
+    }
+
+    .report-text,
+    .wraptext {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .report-text {
+      font-size: 13px;
+    }
+
+    .tabs {
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 13px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs button {
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 0;
+      color: var(--muted);
+      background: transparent;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tabs button[aria-pressed=true] {
+      border-color: var(--teal);
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .toolbox {
+      margin-bottom: 7px;
+    }
+
+    .toolbox select {
+      font: 12px var(--sans);
+      min-width: 0;
+    }
+
+    .codebox {
+      border-radius: 7px;
+      background: #192936;
+      color: #e2eaf2;
+      max-height: 370px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      font: 12.5px/1.7 var(--mono);
+      padding: 6px 0;
+    }
+
+    .codeline {
+      display: flex;
+      min-width: 100%;
+      width: max-content;
+    }
+
+    .line-no {
+      color: #9eb1bd;
+      width: 4em;
+      flex: none;
+      text-align: right;
+      padding-right: 1em;
+      user-select: none;
+    }
+
+    .codeline code {
+      white-space: pre;
+      font: inherit;
+      tab-size: 4;
+      padding-right: 12px;
+    }
+
+    .codeline.add {
+      background: #213f3c;
+    }
+
+    .codeline.del {
+      background: #452e37;
+    }
+
+    .codeline.hunk {
+      color: #a7b7d9;
+    }
+
+    .codeline.flag {
+      background: #443b37;
+    }
+
+    .kw {
+      color: #c5b6ff;
+    }
+
+    .str {
+      color: #abdfb7;
+    }
+
+    .literal {
+      color: #ffc18d;
+    }
+
+    .comment {
+      color: #a0b4bf;
+    }
+
+    .issue {
+      margin: 3px 8px 7px 3.4em;
+      padding: 7px 10px;
+      border-left: 3px solid #70a8e8;
+      background: #24394f;
+      color: #e8eff6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 12px/1.65 var(--sans);
+    }
+
+    .issue.high {
+      border-color: #f48d81;
+      background: #483337;
+    }
+
+    .issue.medium {
+      border-color: #edb474;
+      background: #443b2c;
+    }
+
+    .issue b {
+      margin-right: 6px;
+    }
+
+    .pager,
+    .subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pager {
+      margin-top: 6px;
+    }
+
+    .subhead {
+      margin: 10px 0 6px;
+    }
+
+    .report-panel details {
+      border-top: 1px solid var(--line);
+      margin-top: 12px;
+      padding-top: 8px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .pairs {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 3px 12px;
+      margin: 6px 0;
+      font-size: 12px;
+    }
+
+    .pairs dt {
+      color: var(--muted);
+    }
+
+    .pairs dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .skiplist {
+      padding-left: 20px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .barrow {
+      display: grid;
+      grid-template-columns: 65px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      font: 12px var(--mono);
+      margin: 7px 0;
+    }
+
+    .barrow progress {
+      width: 100%;
+      height: 8px;
+      border: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      appearance: none;
+      color: #5a9c89;
+      background: #ebf0f2;
+    }
+
+    .barrow progress::-webkit-progress-bar {
+      background: #ebf0f2;
+    }
+
+    .barrow progress::-webkit-progress-value {
+      background: var(--bar, #5a9c89);
+    }
+
+    .barrow progress::-moz-progress-bar {
+      background: var(--bar, #5a9c89);
+    }
+
+    .barrow.baseline {
+      --bar: #8e9eae;
+    }
+
+    .barrow.filtered {
+      --bar: #88b8a5;
+    }
+
+    .barrow.planned {
+      --bar: #217968;
+    }
+
+    .scroll {
+      overflow-x: auto;
+    }
+
+    .ledger {
+      font-size: 12px;
+    }
+
+    .history {
+      margin: 18px 0 0;
+    }
+
+    .history select {
+      font-size: 13px;
+    }
+
+    .history table,
+    .ledger {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th,
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e4e9ec;
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f7f9fa;
+      white-space: nowrap;
+    }
+
+    .history th:first-child,
+    .history td:first-child {
+      padding-left: 19px;
+    }
+
+    .history td {
+      font-size: 13px;
+    }
+
+    .history tbody tr[data-id] {
+      cursor: pointer;
+    }
+
+    .history tr[data-id]:hover,
+    .history tr.selected {
+      background: #eef8f3;
+    }
+
+    .hist-btn {
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: #1f665b;
+      text-align: left;
+      font: 600 12px var(--mono);
+    }
+
+    .hist-btn:not(:disabled):hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+
+    .subtext {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .clip {
+      max-width: 22rem;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .history-foot {
+      padding: 10px 18px;
+      flex-wrap: wrap;
+    }
+
+    .blank-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 23px;
+    }
+
+    .ledger td,
+    .ledger th {
+      padding: 7px 8px;
+      white-space: nowrap;
+    }
+
+    .ledger td small {
+      display: block;
+      color: var(--muted);
+    }
+
+    .ledger caption {
+      text-align: left;
+      font-weight: bold;
+      color: var(--ink);
+      margin: 12px 0 4px;
+    }
+
+    .routing-panel {
+      margin-bottom: 18px;
+    }
+
+    .routing-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .rkpi {
+      border: 1px solid #e1e8ec;
+      border-radius: 10px;
+      background: #f8fbfa;
+      padding: 10px 13px;
+      min-width: 0;
+    }
+
+    .rkpi.accent {
+      background: #eaf6f0;
+      border-color: #c5e2d4;
+    }
+
+    .rkpi-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #42525d;
+    }
+
+    .rkpi-val {
+      display: block;
+      font: 650 clamp(20px, 1.9vw, 26px)/1.3 var(--sans);
+      letter-spacing: -.04em;
+      margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .tier-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 20px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tier-pill.cheap {
+      background: #e0f3e8;
+      color: #1f6443;
+    }
+
+    .tier-pill.flagship {
+      background: #e4ecfc;
+      color: #2c4f8f;
+    }
+
+    .tier-pill.escalated {
+      background: #fbefd6;
+      color: #815f1b;
+      margin-left: 4px;
+    }
+
+    .sample-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tier-table th,
+    .tier-table td {
+      padding: 8px 10px;
+    }
+
+    @media(min-width:1500px) {
+      .editor textarea {
+        height: 205px;
+      }
+    }
+
+    @media(max-width:950px) {
+      .wrap {
+        width: 95%;
+      }
+
+      .columns {
+        grid-template-columns: minmax(260px, .85fr) minmax(0, 1.1fr);
+      }
+
+      .metric {
+        padding: 12px;
+      }
+
+      .panel-head,
+      .panel-body {
+        padding: 12px;
+      }
+
+      .head-actions .sync {
+        display: none;
+      }
+    }
+
+    @media(max-width:750px) {
+      .wrap {
+        width: 92%;
+      }
+
+      .columns {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-grid,
+      .routing-kpis {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .mast-left {
+        gap: 0;
+      }
+
+      .nav {
+        display: none;
+      }
+
+      .signal {
+        font-size: 11px;
+        padding: 3px 7px;
+      }
+
+      .signals {
+        gap: 4px;
+      }
+
+      main {
+        padding-top: 17px;
+      }
+
+      .page-title {
+        align-items: center;
+      }
+
+      .empty {
+        min-height: 150px;
+      }
+
+      .editor textarea {
+        height: 147px;
+      }
+
+      .history table {
+        min-width: 610px;
+      }
+
+      .report-panel {
+        scroll-margin: 12px;
+      }
+    }
+
+    @media(max-width:400px) {
+      .brand {
+        font-size: 16px;
+      }
+
+      .brandmark {
+        width: 27px;
+        height: 27px;
+      }
+
+      .formgrid {
+        grid-template-columns: 1fr;
+      }
+
+      .signal {
+        padding: 1px 5px;
+      }
+
+      .metric {
+        padding: 9px;
+      }
+
+      .panel-head h2 {
+        font-size: 16px;
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      *,
+      *::before {
+        scroll-behavior: auto !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="mast">
+    <div class="wrap">
+      <div class="mast-left"><a class="brand" href="#workspace"><span class="brandmark"
+            aria-hidden="true">/›</span>Review Desk</a>
+        <nav class="nav" aria-label="主导航"><a href="#workspace">工作台</a><a href="#routing">模型路由</a><a
+            href="#history">历史任务</a></nav>
+      </div>
+      <div class="signals" aria-label="系统状态"><span class="signal" id="health">服务 · 检查中</span><span class="signal"
+          id="ready">数据库 · 检查中</span></div>
+    </div>
+  </header>
+  <main class="wrap" id="workspace">
+    <div class="page-title">
+      <h1>代码审查工作台</h1>
+      <div class="head-actions"><span class="sync small" id="sync">尚未同步</span><button type="button" id="refresh">↻
+          刷新</button></div>
+    </div>
+    <section class="metric-grid" aria-label="全局指标">
+      <article class="metric featured">
+        <div class="card-top">审查任务<span class="card-icon" aria-hidden="true">≡</span></div><strong class="stat"
+          id="m-total">—</strong><span class="small" id="m-state">等待任务统计</span>
+      </article>
+      <article class="metric">
+        <div class="card-top">终态成功率<span class="card-icon" aria-hidden="true">✓</span></div><strong class="stat"
+          id="m-success">—</strong><span class="small" id="m-finished">完成 / 全部终态</span>
+      </article>
+      <article class="metric">
+        <div class="card-top">估算输入压缩率<span class="card-icon" aria-hidden="true">↘</span></div><strong class="stat"
+          id="m-ratio">—</strong><span class="small" id="m-plan">基线 → 规划输入</span>
+      </article>
+      <article class="metric">
+        <div class="card-top">已知实际 Token<span class="card-icon" aria-hidden="true">Σ</span></div><strong class="stat"
+          id="m-tokens">—</strong><span class="small" id="m-cost">等待调用账本</span><span class="small"
+          id="m-coverage"></span>
+      </article>
+    </section>
+    <p class="note" role="status" id="metrics-note"></p>
+    <section class="panel routing-panel" id="routing" aria-label="模型分级路由观测">
+      <div class="panel-head">
+        <h2><span class="smallmark" aria-hidden="true">⇄</span>模型分级路由与成本观测</h2><span class="tag"
+          id="r-summary-tag">等待路由调用</span>
+      </div>
+      <div class="panel-body">
+        <div class="routing-kpis">
+          <div class="rkpi accent"><span class="rkpi-label">普通模型命中率</span><strong class="rkpi-val"
+              id="r-cheap-hit">—</strong><span class="small" id="r-cheap-hit-sub">初始命中 / 路由总分块</span></div>
+          <div class="rkpi"><span class="rkpi-label">便宜 → 旗舰升级率</span><strong class="rkpi-val"
+              id="r-escalation">—</strong><span class="small" id="r-escalation-sub">升级 / 初始便宜分块</span></div>
+          <div class="rkpi"><span class="rkpi-label">普通模型失败率</span><strong class="rkpi-val"
+              id="r-cheap-fail">—</strong><span class="small" id="r-cheap-fail-sub">估算费用 等待统计</span></div>
+          <div class="rkpi"><span class="rkpi-label">旗舰模型失败率</span><strong class="rkpi-val"
+              id="r-flagship-fail">—</strong><span class="small" id="r-flagship-fail-sub">估算费用 等待统计</span></div>
+        </div>
+        <div class="scroll">
+          <table class="ledger tier-table">
+            <thead>
+              <tr>
+                <th>模型层级</th>
+                <th>调用次数（成功 / 失败）</th>
+                <th>失败率</th>
+                <th>实际 Token（输入 / 输出 / 总量）</th>
+                <th>价格估算（已知笔数）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tier-pill cheap">普通模型 · Tier 1</span></td>
+                <td id="rt-cheap-calls">—</td>
+                <td id="rt-cheap-fail">—</td>
+                <td id="rt-cheap-tokens">—</td>
+                <td id="rt-cheap-cost">—</td>
+              </tr>
+              <tr>
+                <td><span class="tier-pill flagship">旗舰模型 · Tier 2</span></td>
+                <td id="rt-flagship-calls">—</td>
+                <td id="rt-flagship-fail">—</td>
+                <td id="rt-flagship-tokens">—</td>
+                <td id="rt-flagship-cost">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <div class="columns">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><span class="smallmark" aria-hidden="true">/&gt;</span>提交审查</h2>
+          <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（便宜）</button><button
+              class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
+        </div>
+        <form class="panel-body" id="review-form">
+          <div class="formgrid"><label>语言<select id="language">
+                <option value="go">Go</option>
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="cpp">C++</option>
+                <option value="js">JavaScript</option>
+                <option value="typescript">TypeScript</option>
+              </select></label><label>仓库 <span>· 可选</span><input id="repo" maxlength="256" placeholder="owner/repo"
+                autocomplete="off"></label><label class="wide">文件名 <span>· 可选</span><input id="file" maxlength="512"
+                placeholder="例如 main.go" autocomplete="off"></label></div>
+          <label for="code">待审查代码</label>
+          <div class="editor">
+            <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true">•••</span>
+            </div><textarea id="code" required spellcheck="false" autocapitalize="off"
+              placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
+          </div>
+          <div class="row small" id="code-size"></div><button id="submit" class="primary submit" type="submit">提交异步审查
+            <span aria-hidden="true">↗</span></button>
+          <p class="form-msg" id="form-msg" role="status"></p>
+        </form>
+      </section>
+      <section class="panel report-panel" id="report" aria-label="任务详情">
+        <div class="panel-head">
+          <h2><span class="smallmark" aria-hidden="true">≣</span>审查报告</h2><span class="tag" id="report-badge">待选择</span>
+        </div>
+        <div id="empty" class="empty"><span class="empty-icon" aria-hidden="true">{ }</span><strong>等待审查任务</strong>
+          <p>提交代码，或从历史记录中选择一项。</p>
+        </div>
+        <div class="panel-body" id="detail" hidden>
+          <div class="summary">
+            <div class="task-caption"><strong id="task-title" class="wraptext"></strong><span id="attempt"
+                class="tag"></span><span id="provider" class="tag" hidden></span></div>
+            <div class="task-id mono muted" id="task-id"></div>
+            <ol id="flow" class="flow" aria-label="任务状态"></ol>
+            <p class="report-text" id="summary"></p>
+            <p class="note" role="status" id="task-note"></p>
+          </div>
+          <div class="tabs" aria-label="报告视图"><button id="code-tab" type="button" aria-controls="source-pane"
+              aria-pressed="true">代码与问题</button><button id="token-tab" type="button" aria-controls="token-pane"
+              aria-pressed="false">Token 账本</button></div>
+          <div id="source-pane">
+            <div class="toolbox"><select id="file-select" aria-label="选择 Diff 文件" hidden></select><select
+                id="issue-select" aria-label="定位问题" hidden></select></div>
+            <div id="code-view"></div>
+            <div id="code-pages" class="pager" hidden><button type="button" id="code-prev">上一段</button><span
+                class="small" id="line-range"></span><button type="button" id="code-next">下一段</button></div>
+            <div id="source-meta"></div>
+          </div>
+          <div id="token-pane" hidden>
+            <div id="token-info"></div>
+            <div class="scroll" id="ledger"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="panel history" id="history">
+      <div class="panel-head">
+        <h2><span class="smallmark" aria-hidden="true">↺</span>历史任务</h2><label><select id="filter" aria-label="按任务状态筛选">
+            <option value="">全部状态</option>
+            <option value="completed">已完成</option>
+            <option value="failed">失败</option>
+            <option value="running">执行中</option>
+            <option value="pending">排队中</option>
+          </select></label>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>任务 ID</th>
+              <th>仓库 / 文件</th>
+              <th>语言</th>
+              <th>状态</th>
+              <th>创建时间</th>
+            </tr>
+          </thead>
+          <tbody id="history-rows">
+            <tr>
+              <td class="blank-row" colspan="5">正在读取历史记录…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="history-foot"><span class="small" role="status" id="history-info"></span>
+        <div class="actions"><button type="button" id="prev" disabled>‹ 上一页</button><button type="button" id="next"
+            disabled>下一页 ›</button></div>
+      </div>
+    </section>
+    <noscript>请启用 JavaScript 以提交任务和查询报告。</noscript>
+  </main>
+  <script>
+    'use strict';
+    const byId = id => document.getElementById(id);
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      if (className) node.className = className;
+      return node;
+    }
+    function write(id, text) { byId(id).textContent = text; }
+    function option(value, label) { const node = element('option', label); node.value = value; return node; }
+    const labels = new Map(Object.entries({ pending: '排队中', running: '执行中', completed: '已完成', failed: '失败', started: '已发起', succeeded: '成功' }));
+    const terminal = status => status === 'completed' || status === 'failed';
+    function badge(status) { return element('span', labels.get(status) || '未知', 'badge ' + (labels.has(status) ? status : '')); }
+    const num = value => Number.isFinite(value) ? value.toLocaleString('zh-CN') : '—';
+    const pct = value => value.toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + '%';
+    const money = value => value == null ? '未知' : 'USD ' + value;
+    const when = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—';
+    const sampleCode = 'func divide(a, b int) int {\n    return a / b\n}';
+    const sampleComplexCode = 'var mu sync.Mutex\n\nfunc refreshToken(sessions map[string]string, userID, token string) {\n    go func() {\n        mu.Lock()\n        sessions[userID] = token\n        mu.Unlock()\n    }()\n}';
+    const tierNames = new Map([['cheap', '便宜 · cheap'], ['flagship', '旗舰 · flagship']]);
+    function tierBadge(tier) {
+      if (!tier) return element('span', '单模型', 'tag');
+      return element('span', tierNames.get(tier) || tier, 'tier-pill ' + (tierNames.has(tier) ? tier : ''));
+    }
+    const utf8 = new TextEncoder();
+    const PAGE_SIZE = 10, LINES_PER_PAGE = 100;
+    let overviewVersion = 0, historyVersion = 0, taskVersion = 0;
+    let offset = 0, hasMore = false, historyLoading = false;
+    let currentId = '', currentTask = null, taskController, pollTimer;
+    let activeFile = '', codePage = 0, lastSnapshot = '', sourceSignature = '';
+    let displayedLines = [], issueMap = new Map();
+    let lastMetricsTime = '';
+
+    async function api(path, options = {}, expected = 200) {
+      const timeout = AbortSignal.timeout(8000);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      const res = await fetch(path, { ...options, signal, cache: 'no-store', credentials: 'same-origin' });
+      if (res.status !== expected) {
+        const err = new Error('HTTP ' + res.status);
+        err.status = res.status;
+        // Only the API's stable error code is used for UI decisions.
+        try { err.code = (await res.json()).error?.code; } catch { }
+        throw err;
+      }
+      return res.json();
+    }
+    function paintMetrics(m) {
+      const t = m.tasks, o = m.optimization, c = m.calls, r = m.routing || {}, done = t.completed + t.failed;
+      write('m-total', num(t.total));
+      write('m-state', '排队 ' + num(t.pending) + ' · 执行中 ' + num(t.running));
+      write('m-success', done ? pct(100 * t.completed / done) : '—');
+      write('m-finished', '完成 ' + num(t.completed) + ' · 失败 ' + num(t.failed));
+      const baseline = o.baseline_estimated_prompt_tokens, planned = o.planned_estimated_prompt_tokens;
+      write('m-ratio', baseline > 0 && planned != null ? pct(100 * (1 - planned / baseline)) : '—');
+      write('m-plan', num(baseline) + ' → ' + num(planned) + ' · 跳过 ' + num(o.skipped_files) + ' 个文件');
+      write('m-tokens', num(c.total_tokens));
+      write('m-cost', '已知估算费用 ' + money(c.estimated_cost_usd) + ' · ' + num(c.known_cost_calls) + ' 笔');
+      write('m-coverage', '用量已知 ' + num(c.known_usage_calls) + ' / ' + num(c.total_calls) + ' 次调用');
+      byId('m-tokens').title = '输入 ' + num(c.prompt_tokens) + ' · 输出 ' + num(c.completion_tokens) + ' · 未知 ' + num(c.unknown_usage_calls) + ' 次';
+
+      const ch = r.cheap || {}, fl = r.flagship || {};
+      write('r-summary-tag', r.routed_units ? '已路由 ' + num(r.routed_units) + ' 个分块' : '暂无分级路由调用');
+      write('r-cheap-hit', r.cheap_hit_rate == null ? '—' : pct(r.cheap_hit_rate));
+      write('r-cheap-hit-sub', '初始命中 ' + num(r.cheap_initial || 0) + ' / ' + num(r.routed_units || 0) +
+        (r.cheap_final_rate == null ? '' : ' · 最终消化 ' + pct(r.cheap_final_rate)) + ' · 直达旗舰 ' + num(r.flagship_direct || 0));
+      write('r-escalation', r.escalation_rate == null ? '—' : pct(r.escalation_rate));
+      write('r-escalation-sub', '升级 ' + num(r.escalated_units || 0) + ' / ' + num(r.cheap_initial || 0) + ' 次便宜初审');
+      write('r-cheap-fail', ch.failure_rate == null ? '—' : pct(ch.failure_rate));
+      write('r-cheap-fail-sub', '估算费用 ' + money(ch.estimated_cost_usd) + ' · 失败 ' + num(ch.failed_calls || 0) + ' / ' + num((ch.succeeded_calls || 0) + (ch.failed_calls || 0)));
+      write('r-flagship-fail', fl.failure_rate == null ? '—' : pct(fl.failure_rate));
+      write('r-flagship-fail-sub', '估算费用 ' + money(fl.estimated_cost_usd) + ' · 失败 ' + num(fl.failed_calls || 0) + ' / ' + num((fl.succeeded_calls || 0) + (fl.failed_calls || 0)));
+
+      const paintTierRow = (prefix, tier) => {
+        write('rt-' + prefix + '-calls', num(tier.total_calls || 0) + '（成功 ' + num(tier.succeeded_calls || 0) + ' / 失败 ' + num(tier.failed_calls || 0) + '）');
+        write('rt-' + prefix + '-fail', tier.failure_rate == null ? '—' : pct(tier.failure_rate));
+        write('rt-' + prefix + '-tokens', tier.total_tokens == null ? '未知（已知 ' + num(tier.known_usage_calls || 0) + ' 笔）' :
+          [tier.prompt_tokens, tier.completion_tokens, tier.total_tokens].map(num).join(' / '));
+        write('rt-' + prefix + '-cost', money(tier.estimated_cost_usd) + '（' + num(tier.known_cost_calls || 0) + ' 笔）');
+      };
+      paintTierRow('cheap', ch);
+      paintTierRow('flagship', fl);
+    }
+    async function refreshOverview() {
+      const version = ++overviewVersion;
+      const probe = async (id, path, name, valid) => {
+        let online = false;
+        try { online = valid(await api(path)); } catch { }
+        if (version !== overviewVersion) return;
+        const node = byId(id);
+        node.className = 'signal ' + (online ? 'ok' : 'no');
+        node.textContent = name + (online ? ' · 在线' : ' · 不可用');
+      };
+      const metrics = async () => {
+        try {
+          const m = await api('/api/metrics');
+          if (version !== overviewVersion) return;
+          paintMetrics(m);
+          lastMetricsTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          write('sync', '最近同步 ' + lastMetricsTime);
+          write('metrics-note', '');
+        } catch {
+          if (version === overviewVersion) write('metrics-note', lastMetricsTime ? '统计暂不可用，当前显示 ' + lastMetricsTime + ' 的数据。' : '暂时无法读取全局指标。');
+        }
+      };
+      await Promise.all([probe('health', '/health', '服务', v => v.status === 'ok'),
+      probe('ready', '/ready', '数据库', v => v.status === 'ready' && v.database === 'ok'), metrics()]);
+    }
+    function editorInfo() {
+      const code = byId('code').value;
+      write('editor-label', byId('language').selectedOptions[0].textContent);
+      write('code-size', (code ? code.split('\n').length : 0) + ' 行 · ' + num(utf8.encode(code).length) + ' / 65,536 字节');
+    }
+    byId('sample').addEventListener('click', () => {
+      byId('language').value = 'go';
+      byId('file').value = 'divide.go';
+      byId('code').value = sampleCode;
+      write('form-msg', '已填入 Go 除零样例（简单代码，默认走普通模型；高危问题可触发升级复审）。');
+      editorInfo();
+    });
+    byId('sample-complex').addEventListener('click', () => {
+      byId('language').value = 'go';
+      byId('file').value = 'internal/auth/session.go';
+      byId('code').value = sampleComplexCode;
+      write('form-msg', '已填入鉴权并发样例（命中敏感路径与并发关键词，直达旗舰模型）。');
+      editorInfo();
+    });
+    byId('code').addEventListener('input', editorInfo);
+    byId('language').addEventListener('change', editorInfo);
+    byId('review-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = byId('submit');
+      if (button.disabled) return;
+      const body = { language: byId('language').value, repo: byId('repo').value.trim(), file: byId('file').value.trim(), code: byId('code').value };
+      if (!body.code.trim() || utf8.encode(body.code).length > 65536 || body.code.includes('\0')) {
+        write('form-msg', '请填写有效代码，最大 64 KiB。'); return;
+      }
+      if (utf8.encode(body.repo).length > 256 || utf8.encode(body.file).length > 512) {
+        write('form-msg', '仓库名上限为 256 字节，文件名上限为 512 字节。'); return;
+      }
+      const selectionBeforePost = taskVersion;
+      button.disabled = true;
+      write('form-msg', '正在提交…');
+      try {
+        const receipt = await api('/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 202);
+        if (typeof receipt.task_id !== 'string' || !receipt.task_id) throw new Error('missing task id');
+        write('form-msg', '任务已受理。');
+        if (selectionBeforePost === taskVersion || !currentId) {
+          selectTask(receipt.task_id, { ...body, id: receipt.task_id, status: 'pending', attempts: 0 }, true);
+        } else {
+          const open = element('button', '查看新任务');
+          open.type = 'button';
+          open.addEventListener('click', () => selectTask(receipt.task_id, null, true));
+          byId('form-msg').append(' ', open);
+        }
+        refreshHistory();
+      } catch (err) {
+        write('form-msg', err.status === 400 || err.status === 413 || err.status === 422 ? '提交被拒绝，请检查代码和字段长度。' : '未能确认提交结果。请先刷新历史记录，再决定是否重新提交。');
+      } finally { button.disabled = false; }
+    });
+
+    function selectTab(tokens) {
+      byId('source-pane').hidden = tokens;
+      byId('token-pane').hidden = !tokens;
+      byId('code-tab').setAttribute('aria-pressed', String(!tokens));
+      byId('token-tab').setAttribute('aria-pressed', String(tokens));
+    }
+    byId('code-tab').addEventListener('click', () => selectTab(false));
+    byId('token-tab').addEventListener('click', () => selectTab(true));
+    function selectTask(id, initial = null, scroll = false) {
+      const version = ++taskVersion;
+      clearTimeout(pollTimer);
+      taskController?.abort();
+      taskController = new AbortController();
+      currentId = id; currentTask = null; lastSnapshot = ''; sourceSignature = ''; activeFile = ''; codePage = 0;
+      selectTab(false);
+      byId('empty').hidden = true; byId('detail').hidden = false;
+      write('task-note', '');
+      paintTask(initial || { id });
+      markSelected();
+      if (scroll && matchMedia('(max-width:750px)').matches) byId('report').scrollIntoView({ block: 'start' });
+      const signal = taskController.signal;
+      async function read() {
+        try {
+          const task = await api('/reviews/' + encodeURIComponent(id), { signal });
+          if (version !== taskVersion) return;
+          const signature = JSON.stringify(task);
+          write('task-note', '');
+          if (signature !== lastSnapshot) { paintTask(task); lastSnapshot = signature; }
+          if (terminal(task.status)) {
+            refreshHistory(); refreshOverview(); return;
+          }
+          pollTimer = setTimeout(read, 500);
+        } catch (err) {
+          if (version !== taskVersion || signal.aborted) return;
+          if (err.status === 404) { write('task-note', '任务不存在。请刷新历史记录。'); return; }
+          write('task-note', '读取详情失败，正在重连…');
+          pollTimer = setTimeout(read, 1500);
+        }
+      }
+      read();
+    }
+    function paintFlow(status) {
+      const flow = byId('flow');
+      flow.replaceChildren();
+      if (!labels.has(status)) return;
+      const stages = ['pending', 'running', status === 'failed' ? 'failed' : 'completed'];
+      const active = stages.indexOf(status);
+      stages.forEach((stage, i) => {
+        const node = element('li');
+        if (i === active) {
+          node.className = 'current ' + (terminal(status) ? (status === 'failed' ? 'bad' : '') : 'busy');
+          node.setAttribute('aria-current', 'step');
+        } else if (i < active) node.className = 'passed';
+        node.append(element('i'), document.createTextNode(labels.get(stage)));
+        flow.append(node);
+      });
+    }
+    function paintTask(task) {
+      currentTask = task;
+      byId('report-badge').className = labels.has(task.status) ? 'badge ' + task.status : 'tag';
+      write('report-badge', labels.get(task.status) || '读取中');
+      write('task-title', task.file || task.source?.repo || task.repo || (task.status ? '手动代码审查' : '读取任务详情…'));
+      write('task-id', task.id);
+      write('attempt', task.attempts == null ? '读取中' : '执行 ' + task.attempts + ' 次');
+      const provider = task.result?.metadata?.provider || task.calls?.at(-1)?.metadata?.provider;
+      byId('provider').hidden = !provider;
+      write('provider', provider === 'demo' ? '离线演示 · demo' : provider === 'none' ? '未调用模型' : provider || '');
+      paintFlow(task.status);
+      write('summary', task.error ? task.error.code + ' · ' + task.error.message :
+        task.result?.summary || (task.last_error_code ? '上次错误 ' + task.last_error_code + ' · 下次可执行 ' + when(task.next_attempt_at) :
+          ({ pending: '任务已入队，等待 Worker 领取。', running: 'Worker 正在执行审查。' }[task.status] || '')));
+      const signature = JSON.stringify([task.code, task.file, task.repo, task.source, task.changes, task.result?.issues, task.language]);
+      if (signature !== sourceSignature) { prepareSource(task); sourceSignature = signature; }
+      paintLedger(task);
+    }
+    const severityNames = new Map([['high', '高风险'], ['medium', '中风险'], ['low', '低风险']]);
+    const keyword = new Set(('func package import var const type struct interface map chan go defer select range switch case default if else for return break continue nil true false new make int string bool error float64 ' +
+      'def class try except finally with from as in is and or not None True False lambda while yield async await function let export throw catch public private static void final extends implements this null ' +
+      'include namespace using auto cout template std double long char').split(/\s+/));
+    function highlight(code, language) {
+      const out = document.createDocumentFragment();
+      const python = language === 'python' || language === 'py';
+      const tokens = python
+        ? /#.*|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|[A-Za-z_$][\w$]*|\b\d+(?:\.\d+)?\b/g
+        : /\/\/.*|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|[A-Za-z_$][\w$]*|\b\d+(?:\.\d+)?\b/g;
+      let pos = 0;
+      for (const m of code.matchAll(tokens)) {
+        if (m.index > pos) out.append(document.createTextNode(code.slice(pos, m.index)));
+        const word = m[0];
+        let kind = '';
+        if (word.startsWith('//') || (python && word[0] === '#')) kind = 'comment';
+        else if (word[0] === '"' || word[0] === "'") kind = 'str';
+        else if (/^\d/.test(word)) kind = 'literal';
+        else if (keyword.has(word)) kind = 'kw';
+        out.append(kind ? element('span', word, kind) : document.createTextNode(word));
+        pos = m.index + word.length;
+      }
+      if (pos < code.length) out.append(document.createTextNode(code.slice(pos)));
+      return out;
+    }
+    function diffLines(file) {
+      const rows = [], approved = new Set(file.added_lines || []);
+      let next = 0;
+      for (const text of (file.patch || '').replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')) {
+        const header = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+        if (header) { next = Number(header[1]); rows.push({ text, kind: 'hunk' }); continue; }
+        const prefix = text[0];
+        const number = prefix === '+' || prefix === ' ' ? next++ : null;
+        rows.push({ text, number, kind: prefix === '+' ? 'add' : prefix === '-' ? 'del' : '', target: prefix === '+' && approved.has(number) });
+      }
+      return rows;
+    }
+    function issueCard(issue) {
+      const level = severityNames.has(issue.severity) ? issue.severity : 'low';
+      const box = element('div', null, 'issue ' + level);
+      const message = element('div');
+      message.append(element('b', severityNames.get(level)), document.createTextNode(issue.message || ''));
+      box.append(message, element('div', '建议 · ' + (issue.suggestion || '—')));
+      return box;
+    }
+    function prepareSource(task) {
+      const files = task.changes?.files || [], issues = task.result?.issues || [];
+      const selector = byId('file-select');
+      if (!files.some(f => f.path === activeFile)) activeFile = files[0]?.path || '';
+      selector.replaceChildren(...files.map(f => option(f.path, f.path)));
+      selector.value = activeFile;
+      selector.hidden = files.length === 0;
+      const picker = byId('issue-select');
+      picker.replaceChildren(option('', '定位问题（' + num(issues.length) + '）'));
+      for (const [i, issue] of issues.entries()) picker.append(option(String(i), (issue.file ? issue.file + ' · ' : '') + 'L' + issue.line + ' · ' + (severityNames.get(issue.severity) || '问题')));
+      picker.hidden = !issues.length;
+      buildCodeView();
+      const sourceBox = byId('source-meta');
+      sourceBox.replaceChildren();
+      const s = task.source;
+      if (s) {
+        const details = element('details');
+        details.append(element('summary', 'GitHub 来源与变更快照'), pairs([
+          ['仓库', s.repo], ['事件', [s.event, s.action].filter(Boolean).join(' / ')], ['分支', s.ref], ['PR', s.pr_number || null],
+          ['Base SHA', s.base_sha], ['Head SHA', s.head_sha], ['Delivery ID', s.delivery_id], ['共同祖先', task.changes?.merge_base_sha]
+        ]));
+        appendSkipped(details, task.changes?.skipped, '获取阶段跳过的文件');
+        sourceBox.append(details);
+      } else if (task.repo || task.file) {
+        sourceBox.append(pairs([['仓库标签', task.repo], ['文件标签', task.file]]));
+      }
+    }
+    function buildCodeView() {
+      const task = currentTask, files = task.changes?.files || [];
+      const selected = files.find(f => f.path === activeFile);
+      if (task.source) displayedLines = selected ? diffLines(selected) : [];
+      else displayedLines = typeof task.code === 'string' && task.code.length ? task.code.replace(/\r\n/g, '\n').split('\n').map((text, i) => ({ text, number: i + 1, target: true })) : [];
+      issueMap = new Map();
+      for (const issue of task.result?.issues || []) {
+        if (task.source && issue.file !== activeFile) continue;
+        if (!issueMap.has(issue.line)) issueMap.set(issue.line, []);
+        issueMap.get(issue.line).push(issue);
+      }
+      codePage = Math.min(codePage, Math.max(0, Math.ceil(displayedLines.length / LINES_PER_PAGE) - 1));
+      paintCode();
+    }
+    function paintCode() {
+      const host = byId('code-view');
+      const length = displayedLines.length, start = codePage * LINES_PER_PAGE, end = Math.min(length, start + LINES_PER_PAGE);
+      host.replaceChildren();
+      byId('code-pages').hidden = length <= LINES_PER_PAGE;
+      if (!length) { host.append(element('p', currentTask.source ? '当前没有可展示的文本 Diff。' : '等待代码快照。', 'small')); return; }
+      write('line-range', (start + 1) + '–' + end + ' / ' + num(length) + ' 行');
+      byId('code-prev').disabled = start === 0; byId('code-next').disabled = end === length;
+      const box = element('div', null, 'codebox');
+      box.tabIndex = 0;
+      box.setAttribute('aria-label', currentTask.source ? '原始 Diff 和逐行审查问题' : '原始代码和逐行审查问题');
+      const language = currentTask.source ? activeFile.split('.').pop() : currentTask.language;
+      for (const line of displayedLines.slice(start, end)) {
+        const issues = line.target ? issueMap.get(line.number) || [] : [];
+        const row = element('div', null, 'codeline ' + (line.kind || '') + (issues.length ? ' flag' : ''));
+        if (line.target) row.dataset.line = String(line.number);
+        const content = element('code');
+        content.append(highlight(line.text, language));
+        row.append(element('span', line.number ?? '·', 'line-no'), content);
+        box.append(row);
+        issues.forEach(issue => box.append(issueCard(issue)));
+      }
+      host.append(box);
+    }
+    byId('code-prev').addEventListener('click', () => { if (codePage > 0) { --codePage; paintCode(); } });
+    byId('code-next').addEventListener('click', () => { if ((codePage + 1) * LINES_PER_PAGE < displayedLines.length) { ++codePage; paintCode(); } });
+    byId('file-select').addEventListener('change', event => {
+      activeFile = event.target.value; codePage = 0; byId('issue-select').value = ''; buildCodeView();
+    });
+    byId('issue-select').addEventListener('change', event => {
+      if (event.target.value === '') return;
+      const issue = currentTask?.result?.issues?.[Number(event.target.value)];
+      if (!issue) return;
+      if (currentTask.source && issue.file !== activeFile) { activeFile = issue.file; byId('file-select').value = activeFile; codePage = 0; buildCodeView(); }
+      const i = displayedLines.findIndex(line => line.target && line.number === issue.line);
+      if (i < 0) { write('task-note', '这条问题的行号未出现在已保存的快照中。'); return; }
+      codePage = Math.floor(i / LINES_PER_PAGE); paintCode();
+      const target = Array.from(byId('code-view').querySelectorAll('[data-line]')).find(n => n.dataset.line === String(issue.line));
+      target?.scrollIntoView({ block: 'nearest' });
+    });
+    function pairs(entries) {
+      const list = element('dl', null, 'pairs');
+      for (const [key, value] of entries) {
+        if (value !== undefined && value !== null && value !== '') list.append(element('dt', key), element('dd', value));
+      }
+      return list;
+    }
+    function appendSkipped(parent, skipped, title) {
+      if (!skipped?.length) return;
+      const group = element('details');
+      group.append(element('summary', title + ' · ' + num(skipped.length)));
+      const list = element('ul', null, 'skiplist');
+      skipped.forEach(f => list.append(element('li', f.path + ' · ' + f.reason)));
+      group.append(list); parent.append(group);
+    }
+    function paintLedger(task) {
+      const meta = task.result?.metadata, plan = meta?.optimization, calls = task.calls || [];
+      const host = byId('token-info');
+      host.replaceChildren();
+      const provider = meta?.provider || calls[calls.length - 1]?.metadata?.provider;
+      const mode = provider === 'demo' ? '离线演示 · demo' : provider === 'none' ? '未调用模型' : provider || '等待调用记录';
+      host.append(element('h3', '报告用量'), pairs([['提供方', mode], ['模型', meta?.model],
+      ['实际输入 / 输出 / 总量', meta?.usage ? [meta.usage.prompt_tokens, meta.usage.completion_tokens, meta.usage.total_tokens].map(num).join(' / ') : provider === 'demo' ? '不适用（usage: null）' : '未知'],
+      ['报告估算费用', money(plan?.estimated_cost_usd)]]));
+      if (plan) {
+        if (plan.routing?.enabled) {
+          const rt = plan.routing;
+          host.append(element('h3', '模型分级路由决策'), pairs([
+            ['路由策略', rt.policy_version],
+            ['初始层级 → 最终层级', (tierNames.get(rt.initial_tier) || rt.initial_tier || '未调用') + ' → ' + (tierNames.get(rt.final_tier) || rt.final_tier || '未调用')],
+            ['自动升级', rt.escalated ? '是（' + (rt.escalation_reason || '自动升级') + '）' : '否'],
+            ['配置模型', '便宜: ' + (rt.cheap_model || '—') + ' / 旗舰: ' + (rt.flagship_model || '—')],
+            ['命中规则', (rt.reasons || []).join('，') || '—']
+          ]));
+        }
+        host.append(element('h3', '输入 Token 估算'), pairs([['估算器', plan.estimator], ['上下文窗口', num(plan.context_window)],
+        ['输出预留 / 安全余量', num(plan.output_limit) + ' / ' + num(plan.safety_margin)],
+        ['规划分块 / 块数上限', num(plan.chunk_count) + ' / ' + num(plan.max_chunks)], ['累计输入预算', num(plan.max_total_prompt)]]));
+        const bars = [['Baseline', 'baseline', plan.baseline_estimated_prompt_tokens], ['Filtered', 'filtered', plan.filtered_estimated_prompt_tokens], ['Planned', 'planned', plan.planned_estimated_prompt_tokens]];
+        const max = Math.max(1, ...bars.map(b => Number.isFinite(b[2]) ? b[2] : 0));
+        for (const [label, kind, value] of bars) {
+          const row = element('div', null, 'barrow ' + kind), bar = element('progress');
+          bar.max = max; if (Number.isFinite(value)) bar.value = value;
+          bar.setAttribute('aria-label', label + ' 输入估算');
+          row.append(element('span', label), bar, element('b', num(value))); host.append(row);
+        }
+        if (plan.skipped?.length) appendSkipped(host, plan.skipped, '规划中跳过的文件与原因');
+        else host.append(element('p', '规划跳过文件 0 个', 'small'));
+      } else host.append(element('p', '当前任务尚无已保存的优化计划。', 'small'));
+      const ledger = byId('ledger'); ledger.replaceChildren();
+      if (!calls.length) { ledger.append(element('p', '暂无分块调用记录。', 'small')); return; }
+      const table = element('table', null, 'ledger');
+      table.append(element('caption', '分块调用账本 · ' + calls.length + ' 笔'));
+      const headings = table.createTHead().insertRow();
+      for (const name of ['执行 / 块', '层级 / 模型', '状态', '用量（输入 / 输出 / 总量）', '耗时', '估算费用']) headings.append(element('th', name));
+      const body = table.createTBody();
+      for (const call of calls) {
+        const row = body.insertRow(), m = call.metadata || {}, usage = m.usage;
+        row.insertCell().textContent = '#' + call.attempt + ' / ' + call.chunk;
+        const tierCell = row.insertCell();
+        tierCell.append(tierBadge(call.tier));
+        if (call.escalated) tierCell.append(element('span', '↑ 触发升级', 'tier-pill escalated'));
+        else if (call.escalated_from) tierCell.append(element('span', '← 升级自 ' + call.escalated_from, 'tier-pill escalated'));
+        tierCell.append(element('small', (m.model || '未知模型') + (call.escalation_reason ? ' · ' + call.escalation_reason : '')));
+        row.insertCell().append(badge(call.status), element('small', m.provider || '未知'));
+        const tokens = row.insertCell();
+        tokens.textContent = usage ? [usage.prompt_tokens, usage.completion_tokens, usage.total_tokens].map(num).join(' / ') : m.provider === 'demo' ? '不适用' : '未知';
+        tokens.append(element('small', '输入估算 ' + num(call.estimated_prompt_tokens)));
+        row.insertCell().textContent = call.status === 'started' || m.latency_ms == null ? '—' : num(m.latency_ms) + ' ms';
+        row.insertCell().textContent = money(call.estimated_cost_usd);
+      }
+      ledger.append(table);
+    }
+    function markSelected() {
+      for (const row of byId('history-rows').querySelectorAll('tr[data-id]')) {
+        const selected = row.dataset.id === currentId;
+        row.classList.toggle('selected', selected);
+        const button = row.querySelector('button');
+        if (selected) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+      }
+    }
+    function paging() {
+      byId('prev').disabled = historyLoading || offset === 0;
+      byId('next').disabled = historyLoading || !hasMore || offset + PAGE_SIZE > 10000;
+    }
+    function emptyRow(message) {
+      const cell = element('td', message, 'blank-row'); cell.colSpan = 5;
+      const tr = element('tr'); tr.append(cell); byId('history-rows').replaceChildren(tr);
+    }
+    async function refreshHistory() {
+      const version = ++historyVersion, filter = byId('filter').value;
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+      if (filter) params.set('status', filter);
+      historyLoading = true; paging();
+      try {
+        const page = await api('/reviews?' + params);
+        if (version !== historyVersion) return;
+        const rows = byId('history-rows'), items = page.items || [];
+        rows.replaceChildren(); hasMore = page.has_more;
+        if (!items.length) emptyRow(filter ? '此状态下暂无任务。' : '暂无审查记录。提交后可在这里回看。');
+        for (const item of items) {
+          const tr = element('tr'); tr.dataset.id = item.id;
+          const open = element('button', item.id.length > 20 ? item.id.slice(0, 15) + '…' + item.id.slice(-5) : item.id, 'hist-btn');
+          open.type = 'button'; open.title = item.id; open.setAttribute('aria-label', '查看任务 ' + item.id);
+          tr.addEventListener('click', () => selectTask(item.id, item, true));
+          tr.insertCell().append(open);
+          const source = tr.insertCell(); source.append(element('div', item.repo || '—', 'clip'), element('small', item.file || '—', 'subtext clip'));
+          source.title = [item.repo, item.file].filter(Boolean).join(' / ');
+          tr.insertCell().append(element('span', item.language || '—', 'tag'));
+          tr.insertCell().append(badge(item.status));
+          tr.insertCell().textContent = when(item.created_at);
+          rows.append(tr);
+        }
+        write('history-info', '第 ' + (Math.floor(offset / PAGE_SIZE) + 1) + ' 页 · 本页 ' + items.length + ' 条');
+        markSelected();
+        if (!currentId && items.length && !byId('submit').disabled) selectTask(items[0].id, items[0]);
+      } catch {
+        if (version !== historyVersion) return;
+        hasMore = false; emptyRow('历史记录读取失败，请点击顶部刷新。'); write('history-info', '查询失败');
+      } finally {
+        if (version === historyVersion) { historyLoading = false; paging(); }
+      }
+    }
+    byId('filter').addEventListener('change', () => { offset = 0; refreshHistory(); });
+    byId('prev').addEventListener('click', () => { if (!historyLoading) { offset = Math.max(0, offset - PAGE_SIZE); refreshHistory(); } });
+    byId('next').addEventListener('click', () => { if (!historyLoading && hasMore) { offset += PAGE_SIZE; refreshHistory(); } });
+    async function refreshAll() { await Promise.all([refreshOverview(), refreshHistory()]); }
+    byId('refresh').addEventListener('click', refreshAll);
+    editorInfo();
+    refreshAll();
+    setInterval(() => { if (!document.hidden) refreshOverview(); }, 10000);
+  </script>
+</body>
+
+</html>

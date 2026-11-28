@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "lease_until": null,
+  "next_attempt_at": "2026-09-17T19:23:52.215596+08:00",
+  "last_error_code": "",
+  "source": {
+    "delivery_id": "local-1789644232207331200",
+    "event": "push",
+    "action": "",
+    "repo": "acme/demo",
+    "base_sha": "1111111111111111111111111111111111111111",
+    "head_sha": "2222222222222222222222222222222222222222",
+    "ref": "refs/heads/main",
+    "pr_number": 0
+  },
+  "changes": {
+    "merge_base_sha": "1111111111111111111111111111111111111111",
+    "files": [
+      {
+        "path": "divide.go",
+        "status": "modified",
+        "patch": "@@ -1,5 +1,5 @@\n package demo\n \n func divide(a, b int) int {\n-    return 0\n+    return a / b\n }",
+        "added_lines": [
+          4
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "path": "logo.png",
+        "reason": "patch_unavailable"
+      }
+    ]
+  },
+  "repo": "acme/demo",
+  "commit_id": "2222222222222222222222222222222222222222",
+  "file": "",
+  "error": null,
+  "updated_at": "2026-09-17T11:23:52.650465Z",
+  "id": "review-931753c3cfa8a19775a438932af2ca56",
+  "language": "diff",
+  "code": "",
+  "status": "completed",
+  "result": {
+    "summary": "离线 Diff 演示：命中固定样例，返回预设除零问题；未调用 AI。",
+    "issues": [
+      {
+        "file": "divide.go",
+        "severity": "high",
+        "line": 4,
+        "message": "当 b 为 0 时，整数除法引发 panic。",
+        "suggestion": "检查 b == 0 并返回 error。"
+      }
+    ],
+    "metadata": {
+      "provider": "demo",
+      "model": "fixture-v1",
+      "prompt_version": "not-applicable",
+      "latency_ms": 0,
+      "usage": null
+    }
+  },
+  "created_at": "2026-09-17T11:23:52.215596Z"
+}

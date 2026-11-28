@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-lint:
+    name: Format, Vet, Build & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Build all packages
+        run: go build ./...
+
+      - name: Run unit tests with race detector
+        run: go test -race -count=1 ./internal/... ./web/... ./cmd/... ./migrations/...
+
+  integration:
+    name: Integration Tests (PostgreSQL + RabbitMQ + Redis)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: review
+          POSTGRES_PASSWORD: review_dev_password
+          POSTGRES_DB: ai_code_reviewer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U review -d ai_code_reviewer_test"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=20
+      rabbitmq:
+        image: rabbitmq:4.2
+        env:
+          RABBITMQ_DEFAULT_USER: review
+          RABBITMQ_DEFAULT_PASS: review_dev_password
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd="rabbitmq-diagnostics -q ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=3s
+          --health-timeout=3s
+          --health-retries=20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run integration tests
+        env:
+          TEST_DATABASE_URL: postgres://review:review_dev_password@127.0.0.1:5432/ai_code_reviewer_test?sslmode=disable
+          TEST_RABBITMQ_URL: amqp://review:review_dev_password@127.0.0.1:5672/
+          TEST_REDIS_URL: redis://127.0.0.1:6379/0
+        run: go test -race -count=1 -v ./integration/...
