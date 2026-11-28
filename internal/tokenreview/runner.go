@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ai-code-reviewer/internal/model"
+
 	"golang.org/x/sync/errgroup"
 )
 
@@ -222,11 +223,14 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 
 		if sink != nil {
 			// 父任务超时后仍给账本一个很短的独立收尾预算；绝不能用它启动下一次模型请求。
-			finishCtx, cancel := context.WithTimeout(context.WithoutCancel(callCtx), r.FinalizeTimeout)
-			err = sink.FinishCall(finishCtx, record)
-			cancel()
-			if err != nil {
-				return model.ReviewResult{}, model.ReviewMetadata{}, nil, false, "", err
+			if sink != nil {
+				// 父任务超时后仍给账本一个很短的独立收尾预算；绝不能用它启动下次模型请求。
+				finishCtx, cancel := context.WithTimeout(context.WithoutCancel(callCtx), r.FinalizeTimeout)
+				err := sink.FinishCall(finishCtx, record) // 这里的 = 改成 :=
+				cancel()
+				if err != nil {
+					return model.ReviewResult{}, model.ReviewMetadata{}, nil, false, "", err
+				}
 			}
 		}
 		return part, record.Metadata, record.CostUSD, shouldEscalate, nextEscReason, callErr
