@@ -57,11 +57,29 @@ func NewRouterWithAuth(svc ReviewService, metrics MetricsReader, logger *log.Log
 	mux.HandleFunc("GET /ui", web.ServeIndex)
 	mux.HandleFunc("GET /api/metrics", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
+		since, ok := parseMetricsWindow(r.URL.RawQuery, time.Now().UTC())
+		if !ok {
+			h.writeError(w, http.StatusBadRequest, "invalid_input", "window 仅支持 24h、7d、30d 或 all")
+			return
+		}
 		if metrics == nil {
 			h.writeError(w, http.StatusServiceUnavailable, "metrics_unavailable", "暂时无法读取审查统计")
 			return
 		}
-		snapshot, err := metrics.Metrics(r.Context())
+		var (
+			snapshot model.DashboardMetrics
+			err      error
+		)
+		if since != nil {
+			windowed, supported := metrics.(WindowedMetricsReader)
+			if !supported {
+				h.writeError(w, http.StatusServiceUnavailable, "metrics_unavailable", "当前存储不支持时间窗口聚合")
+				return
+			}
+			snapshot, err = windowed.MetricsSince(r.Context(), since)
+		} else {
+			snapshot, err = metrics.Metrics(r.Context())
+		}
 		if err != nil {
 			h.writeError(w, http.StatusServiceUnavailable, "metrics_unavailable", "暂时无法读取审查统计")
 			return
@@ -80,6 +98,41 @@ func NewRouterWithAuth(svc ReviewService, metrics MetricsReader, logger *log.Log
 // MetricsReader grants the management router a single read-only query.
 type MetricsReader interface {
 	Metrics(context.Context) (model.DashboardMetrics, error)
+}
+
+// WindowedMetricsReader is an optional extension supporting time-windowed snapshots.
+type WindowedMetricsReader interface {
+	MetricsSince(context.Context, *time.Time) (model.DashboardMetrics, error)
+}
+
+func parseMetricsWindow(rawQuery string, now time.Time) (*time.Time, bool) {
+	if rawQuery == "" {
+		return nil, true
+	}
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return nil, false
+	}
+	for key, values := range query {
+		if key != "window" || len(values) != 1 {
+			return nil, false
+		}
+	}
+	var delta time.Duration
+	switch query.Get("window") {
+	case "", "all":
+		return nil, true
+	case "24h":
+		delta = 24 * time.Hour
+	case "7d":
+		delta = 7 * 24 * time.Hour
+	case "30d":
+		delta = 30 * 24 * time.Hour
+	default:
+		return nil, false
+	}
+	since := now.Add(-delta)
+	return &since, true
 }
 
 // health 只证明 HTTP 进程能够响应，不验证数据库或真实 AI 的可用性。

@@ -95,3 +95,35 @@ func TestDashboardMetricsFailureIsRedacted(t *testing.T) {
 		}
 	}
 }
+
+type windowedMetricsStub struct {
+	metricsStub
+	lastSince *time.Time
+}
+
+func (m *windowedMetricsStub) MetricsSince(_ context.Context, since *time.Time) (model.DashboardMetrics, error) {
+	m.lastSince = since
+	return m.snapshot, m.err
+}
+
+func TestDashboardMetricsWindowParameter(t *testing.T) {
+	svc := service.NewAsync(testutil.NewRepository())
+	reader := &windowedMetricsStub{metricsStub: metricsStub{snapshot: model.DashboardMetrics{Tasks: model.TaskCounts{Total: 2}}}}
+	admin := handler.NewRouter(svc, reader, nil, time.Second)
+
+	if got := send(admin, "GET", "/api/metrics?window=24h", "", "").Code; got != http.StatusOK {
+		t.Fatalf("window=24h status = %d, want 200", got)
+	}
+	if reader.lastSince == nil || time.Since(*reader.lastSince) < 23*time.Hour || time.Since(*reader.lastSince) > 25*time.Hour {
+		t.Fatalf("unexpected since cutoff: %v", reader.lastSince)
+	}
+	reader.lastSince = nil
+	if got := send(admin, "GET", "/api/metrics?window=all", "", "").Code; got != http.StatusOK || reader.lastSince != nil {
+		t.Fatalf("window=all should route to full Metrics(), status=%d since=%v", got, reader.lastSince)
+	}
+	for _, bad := range []string{"/api/metrics?window=99y", "/api/metrics?foo=1", "/api/metrics?window=24h&window=7d"} {
+		if got := send(admin, "GET", bad, "", "").Code; got != http.StatusBadRequest {
+			t.Fatalf("%s status = %d, want 400", bad, got)
+		}
+	}
+}
