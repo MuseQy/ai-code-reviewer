@@ -1,10 +1,10 @@
 package model
 
 import (
-	"fmt"          // 固定文案包裹业务错误，不把整个 payload 返回。
-	"regexp"       // owner/repo、SHA 和 delivery 的明确格式。
-	"strings"      // 检查 ref 的范围和零字符。
-	"unicode/utf8" // PostgreSQL text 只接受有效 UTF-8。
+	"fmt"
+	"regexp"
+	"strings"
+	"unicode/utf8"
 )
 
 var repoPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$`) // 路径恰好两段。

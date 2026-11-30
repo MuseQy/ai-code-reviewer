@@ -2,12 +2,12 @@ package integration_test
 
 import (
 	"ai-code-reviewer/internal/model"
-	"context"       // 命令行端到端演示的总预算。
-	"encoding/json" // 检查客户端保存的最终记录。
-	"net"           // 只选择空闲临时端口，不打断用户现有服务。
+	"context"
+	"encoding/json"
+	"net"
 	"net/http"
-	"os"      // 临时目录、样例文件读取。
-	"os/exec" // 构建与启动自己的命令程序。
+	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"

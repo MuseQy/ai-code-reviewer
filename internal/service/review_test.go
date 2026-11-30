@@ -6,10 +6,10 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
 	"ai-code-reviewer/internal/testutil"
-	"context" // 主动模拟客户端取消。
-	"errors"  // 检查错误分类。
-	"testing" // Go 标准测试框架。
-	"time"    // 测试收尾使用短预算。
+	"context"
+	"errors"
+	"testing"
+	"time"
 )
 
 type reviewerFunc func(context.Context, model.ReviewInput) (model.ReviewResult, error)

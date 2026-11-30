@@ -1,8 +1,8 @@
 package service
 
 import (
-	"context" // 同一取消信号贯穿获取、存储和审查。
-	"fmt"     // 构造没有秘密的内部错误。
+	"context"
+	"fmt"
 
 	"ai-code-reviewer/internal/model"
 )

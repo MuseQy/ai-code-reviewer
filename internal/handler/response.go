@@ -1,13 +1,13 @@
 package handler // 与 review.go 同属一个包，所以可以直接调用彼此的小写函数和类型。
 
 import (
-	"context"       // 识别取消和超时错误。
-	"encoding/json" // 将返回值编码为 JSON 字节。
-	"errors"        // errors.Is/As 可以识别被 %w 包装的错误。
-	"net/http"      // HTTP 状态码和 ResponseWriter。
-	"strings"       // 从查询地址提取服务端生成的任务 ID。
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
 
-	"ai-code-reviewer/internal/model" // 各层共享的业务错误值。
+	"ai-code-reviewer/internal/model"
 )
 
 // errorDetail 是错误响应的内部对象；Code 供程序判断，Message 给人阅读。

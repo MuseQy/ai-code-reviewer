@@ -1,19 +1,19 @@
 package integration_test // 直接启动独立二进制，验证持久化不依赖测试内的对象复用。
 
 import (
-	"context"       // 子进程构建有总时间预算。
-	"encoding/json" // 提取 ID 并检查状态。
-	"io"            // 读取 HTTP 响应。
-	"net"           // 为临时服务申请可用本机端口。
-	"net/http"      // 真实客户端访问子进程。
-	"os"            // 子进程日志与环境变量。
-	"os/exec"       // 构建、启动和结束我们自己创建的进程。
-	"path/filepath" // 生成跨平台路径。
-	"runtime"       // 找到当前测试使用的 Go 工具链。
-	"strings"       // 请求体 Reader。
-	"sync"          // 确保 stop 即使多次调用也只执行一次。
-	"testing"       // 测试框架自动清理临时目录。
-	"time"          // 就绪等待与请求预算。
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/model"

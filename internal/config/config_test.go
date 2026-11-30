@@ -1,8 +1,8 @@
 package config_test // 通过环境变量测试启动配置；每个测试结束后自动还原环境。
 
 import (
-	"testing" // t.Setenv 会登记清理操作，因此这些测试不要 t.Parallel。
-	"time"    // 比较解析后的时长。
+	"testing"
+	"time"
 
 	"ai-code-reviewer/internal/config"
 )

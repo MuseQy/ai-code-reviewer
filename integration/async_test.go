@@ -5,12 +5,12 @@ import (
 	"ai-code-reviewer/internal/repository"
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
-	"context"     // 测试的总预算。
-	"errors"      // 校验错误分类。
-	"sync"        // 模拟多个 Worker 争抢。
-	"sync/atomic" // 并发计数不引入测试自身的数据竞争。
-	"testing"     // 真实 DB 测试，沿用随机 schema 隔离。
-	"time"        // 使用数据库时间模拟租约过期，避免等待 90s。
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
 )
 
 func TestOutboxAtomicSubmitAndPublishFailure(t *testing.T) {

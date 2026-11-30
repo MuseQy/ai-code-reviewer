@@ -11,14 +11,14 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/tokenreview"
 	"ai-code-reviewer/internal/worker"
-	"context"   // Worker 独立生命周期。
-	"fmt"       // 拒绝预算冲突。
-	"log"       // ID、尝试次数与错误类别。
-	"os"        // 输出、退出码、中断。
-	"os/signal" // 信号转为取消。
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
 	"strings"
-	"syscall" // SIGTERM。
-	"time"    // 连接故障退避。
+	"syscall"
+	"time"
 )
 
 func main() {

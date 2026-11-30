@@ -1,9 +1,9 @@
 package reviewer_test // 离线结果必须明确说明来源，不能误报其他代码已通过审查。
 
 import (
-	"context" // 构造测试调用。
-	"strings" // 检查结果说明。
-	"testing" // 标准测试框架。
+	"context"
+	"strings"
+	"testing"
 
 	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/internal/reviewer"

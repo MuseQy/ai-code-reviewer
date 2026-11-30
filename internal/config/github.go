@@ -1,11 +1,11 @@
 package config
 
 import (
-	"fmt"     // 启动配置错误必须在开始监听前发现。
-	"os"      // 密钥保留原始值；不能 TrimSpace 后与 GitHub 中配置的值不一致。
-	"strconv" // 解析布尔开关。
-	"strings" // 将逗号分隔的白名单转换为切片。
-	"time"    // 时间预算类型。
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
 
 	"ai-code-reviewer/internal/model"
 )

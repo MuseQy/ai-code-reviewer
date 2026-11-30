@@ -2,22 +2,22 @@
 package handler_test
 
 import (
-	"context"           // 验证中间件的时间预算和取消传播。
-	"encoding/json"     // 生成请求、读取响应。
-	"errors"            // 构造依赖故障。
-	"io"                // io.Discard 丢弃测试日志，io.ReadAll 读取响应体。
-	"log"               // 创建供 Router 使用的日志对象。
-	"net/http"          // HTTP 方法、状态码、真实客户端。
-	"net/http/httptest" // 标准库的测试请求、响应记录器和临时服务器。
-	"strings"           // 把字符串作为请求体读取，以及构造边界数据。
-	"testing"           // Go 测试框架；以 Test 开头的函数会被 go test 发现。
-	"time"              // 检查下游收到的截止时间。
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
 
-	"ai-code-reviewer/internal/handler"  // 被测 HTTP 层。
-	"ai-code-reviewer/internal/model"    // 解码成功响应。
-	"ai-code-reviewer/internal/reviewer" // 使用真实模拟审查器。
-	"ai-code-reviewer/internal/service"  // 组装业务层。
-	"ai-code-reviewer/internal/testutil" // 用内存替身验证 HTTP 行为；真实数据库另测。
+	"ai-code-reviewer/internal/handler"
+	"ai-code-reviewer/internal/model"
+	"ai-code-reviewer/internal/reviewer"
+	"ai-code-reviewer/internal/service"
+	"ai-code-reviewer/internal/testutil"
 )
 
 // newRouter 每次创建独立仓库，测试之间不会互相污染数据。

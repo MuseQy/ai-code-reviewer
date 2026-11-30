@@ -2,15 +2,15 @@
 package repository
 
 import (
-	"context"       // 每次存取都受调用方取消和本地超时约束。
-	"database/sql"  // DB、Tx、NullString、NullInt64 和 ErrNoRows。
-	"encoding/json" // JSONB 来源和 Diff 快照与业务结构体互相转换。
-	"errors"        // 匹配标准查询错误与驱动错误。
-	"time"          // 限制整个仓库方法的时间，而非无限等待连接。
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/model"
-	"github.com/jackc/pgx/v5/pgconn" // 唯一键冲突通过 SQLSTATE 23505 识别。
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type PostgresRepository struct {

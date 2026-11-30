@@ -2,11 +2,11 @@
 package worker
 
 import (
-	"context" // 来自 Worker 进程的上下文，不沿用已经结束的 Webhook 请求。
-	"errors"  // 区分重复消息、基础设施失败与不存在的任务。
-	"io"      // Logger 为 nil 时安全丢弃日志，避免空指针 panic。
-	"log"     // 只记录 ID、状态和错误类别，不记录源码或密钥。
-	"time"    // 每次执行预算、领取租约和心跳续期间隔。
+	"context"
+	"errors"
+	"io"
+	"log"
+	"time"
 
 	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/internal/repository"

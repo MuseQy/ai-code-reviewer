@@ -1,16 +1,16 @@
 package reviewer_test // 从公共接口测试真实适配器，不接触实现内部状态。
 
 import (
-	"context"           // 制造取消信号。
-	"encoding/json"     // 构造/检查网络 JSON。
-	"errors"            // 匹配错误类别。
-	"io"                // 读请求体，避免连接上残留未读数据。
-	"net/http"          // 假供应商的 HTTP 行为。
-	"net/http/httptest" // 启动操作系统分配端口的本机服务器。
-	"strings"           // 构造超大输入以及检查敏感信息。
-	"sync/atomic"       // 统计调用次数，避免测试 goroutine 之间的数据竞争。
-	"testing"           // Go 测试入口。
-	"time"              // 控制短超时，测试不会真实等待 45 秒。
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
 
 	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/internal/reviewer"

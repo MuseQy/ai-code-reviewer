@@ -2,9 +2,9 @@
 package fixture
 
 import (
-	"encoding/json" // 假响应仍走真实 HTTP JSON 协议。
-	"net/http"      // 本地 API Handler。
-	"strings"       // 构造固定的 40 位提交标识。
+	"encoding/json"
+	"net/http"
+	"strings"
 
 	"ai-code-reviewer/internal/reviewer"
 )

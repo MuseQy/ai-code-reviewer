@@ -5,7 +5,7 @@ import (
 	"ai-code-reviewer/internal/queue"
 	"ai-code-reviewer/internal/repository"
 	"ai-code-reviewer/internal/service"
-	"context" // 真实 MQ 操作也必须有截止时间。
+	"context"
 	"testing"
 	"time"
 )

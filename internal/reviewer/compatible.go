@@ -1,19 +1,19 @@
 package reviewer // Chat Completions 兼容实现；只依赖标准库 HTTP 客户端。
 
 import (
-	"bytes"         // 将编码后的 JSON 字节包装成请求体 Reader。
-	"context"       // 将取消/截止时间传入真正的网络请求。
-	"encoding/json" // 编码请求、解码外层供应商响应。
-	"errors"        // 判断嵌套的超时错误。
-	"fmt"           // 为错误添加可排查且不含密钥的说明。
-	"io"            // 有上限地读取响应体。
-	"math/rand/v2"  // 退避重试抖动，避免多 Worker 同时重试产生惊群效应。
-	"net"           // 检查 loopback 地址，并识别网络超时。
-	"net/http"      // 复用连接的 HTTP Client。
-	"net/url"       // 检查配置 URL 的结构。
-	"strconv"       // 解析 429 的 Retry-After 秒数。
-	"strings"       // 清理 URL 末尾斜杠、检查必要配置。
-	"time"          // 超时配置和调用耗时。
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
 
 	"ai-code-reviewer/internal/model"
 )
@@ -104,7 +104,6 @@ func NewCompatible(options Options) (*CompatibleReviewer, error) {
 }
 
 // Review 执行一次调用：组织 Prompt → 编码 → HTTP → 外层解码 → 报告解码 → 添加元信息。
-// 当前没有自动重试；超时或断网时供应商可能已经处理并计费，重复请求不能当作免费操作。
 func (c *CompatibleReviewer) Review(ctx context.Context, input model.ReviewInput) (result model.ReviewResult, err error) {
 	started := time.Now() // 同一次审查的耗时起点。
 	var usage *model.TokenUsage

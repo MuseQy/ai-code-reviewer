@@ -2,16 +2,16 @@ package integration_test
 
 import (
 	"ai-code-reviewer/internal/model"
-	"context"       // 给编译、状态轮询设置总预算。
-	"encoding/json" // 解码接收凭据与最终报告。
-	"io"            // 关闭前读完 HTTP Body，让连接可复用。
-	"net/http"      // 使用真实 HTTP 访问独立进程。
-	"os"            // 子进程日志与环境变量。
-	"os/exec"       // 只启动和结束本测试拥有的进程。
-	"path/filepath" // 兼容 Windows/Linux 路径。
-	"runtime"       // 找当前 Go 工具链与可执行文件后缀。
-	"strings"       // 构造请求正文。
-	"sync"          // stop 只能执行一次，避免重复 Wait。
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )

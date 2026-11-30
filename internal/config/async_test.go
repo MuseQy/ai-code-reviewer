@@ -1,7 +1,7 @@
 package config
 
 import (
-	"testing" // 配置错误必须在接收任务之前发现。
+	"testing"
 	"time"
 )
 

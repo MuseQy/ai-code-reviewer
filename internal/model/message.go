@@ -1,9 +1,9 @@
 package model
 
 import (
-	"encoding/json" // 消息是明确版本的 JSON，而非 Go 内存布局。
-	"fmt"           // 生成不包含消息正文的安全错误。
-	"regexp"        // 限制 ID 形状，拒绝错误生产者的消息。
+	"encoding/json"
+	"fmt"
+	"regexp"
 )
 
 // TaskMessage 只带版本和任务 ID；Worker 根据 ID 从数据库恢复完整来源/输入。

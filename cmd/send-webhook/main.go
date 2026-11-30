@@ -2,18 +2,18 @@
 package main
 
 import (
-	"bytes"         // []byte 包装成 HTTP 请求体。
-	"crypto/hmac"   // 发送方与接收方使用相同签名算法。
-	"crypto/sha256" // SHA-256 摘要。
-	"encoding/hex"  // 摘要转成请求头需要的十六进制。
-	"encoding/json" // 读取响应中的任务 ID。
-	"flag"          // 参数解析。
-	"fmt"           // 输出结果和错误。
-	"io"            // 读取有界 HTTP 响应。
-	"net/http"      // 真实本机 HTTP 客户端。
-	"os"            // 读取示例文件、环境变量，保存验收快照。
-	"strings"       // 拼接用户显式指定的服务地址。
-	"time"          // 唯一演示投递编号和客户端超时。
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
 
 	"ai-code-reviewer/internal/model"
 )

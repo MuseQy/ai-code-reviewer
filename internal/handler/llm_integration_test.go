@@ -1,15 +1,15 @@
 package handler_test // 贯穿两次真实 HTTP 通信，但供应商由本机测试服务器扮演。
 
 import (
-	"encoding/json"     // 将响应解码为业务记录。
-	"io"                // 丢弃测试日志并读取响应体。
-	"log"               // 满足 Router 的日志依赖。
-	"net/http"          // 向 Demo 发送真正的请求。
-	"net/http/httptest" // 两个监听不同临时端口的本机服务器。
-	"strings"           // 构造用户 JSON 请求。
-	"sync/atomic"       // 统计供应商调用，验证 GET 不触发 AI。
-	"testing"           // 标准测试框架。
-	"time"              // 配置测试用短超时。
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
 
 	"ai-code-reviewer/internal/handler"
 	"ai-code-reviewer/internal/model"

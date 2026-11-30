@@ -1,10 +1,10 @@
 package github
 
 import (
-	"fmt"     // 用固定说明报告格式问题。
-	"regexp"  // 提取 @@ hunk 头中的旧/新起点与数量。
-	"strconv" // 数字文本转整数，同时检查溢出。
-	"strings" // 按行读取 patch，保留每行开头的空格、加号、减号。
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
 
 	"ai-code-reviewer/internal/model"
 )

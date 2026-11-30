@@ -1,14 +1,14 @@
 package handler // 中间件也属于 HTTP 层，不进入业务层。
 
 import (
-	"context"       // 给请求增加截止时间。
-	"crypto/subtle" // 常量时间比对管理接口 Bearer Token，防时序侧信道。
-	"io"            // logger 为 nil 时安全降级到 io.Discard。
-	"log"           // 输出请求耗时与 panic 诊断。
-	"net/http"      // Handler 接口和 HandlerFunc 适配器。
-	"runtime/debug" // panic 时记录服务端堆栈（不返回给客户端）。
-	"strings"       // 解析 Authorization: Bearer 头。
-	"time"          // 计算耗时和超时时长。
+	"context"
+	"crypto/subtle"
+	"io"
+	"log"
+	"net/http"
+	"runtime/debug"
+	"strings"
+	"time"
 )
 
 type trackedResponseWriter struct {

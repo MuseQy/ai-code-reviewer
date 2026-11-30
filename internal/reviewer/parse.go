@@ -1,10 +1,10 @@
 package reviewer // 对大模型输出执行严格边界校验，与网络传输层解耦便于独立单测。
 
 import (
-	"encoding/json" // 解析模型输出的 JSON 文本。
-	"fmt"           // 包装稳定的错误类别，避免把供应商原文泄露给客户端。
-	"io"            // EOF 表示只有一个完整 JSON 值。
-	"strings"       // 检查空白、统计原始代码行数。
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
 
 	"ai-code-reviewer/internal/model"
 )

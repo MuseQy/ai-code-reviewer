@@ -8,9 +8,9 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
 	"ai-code-reviewer/migrations"
-	"context"      // 启动检查和可取消等待。
-	"database/sql" // 共享连接池，命令入口负责 Close。
-	"time"         // 故障退避和 Demo 延迟。
+	"context"
+	"database/sql"
+	"time"
 )
 
 func OpenDB(ctx context.Context, options database.Options) (*sql.DB, error) {

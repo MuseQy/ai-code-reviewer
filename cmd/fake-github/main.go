@@ -2,16 +2,15 @@
 package main
 
 import (
+	"ai-code-reviewer/internal/fixture"
 	"ai-code-reviewer/internal/model"
 	"encoding/json"
-	"errors"   // 识别 HTTP 服务正常关闭。
-	"flag"     // -addr 允许修改本地测试端口。
-	"log"      // 明确输出模拟来源，不打印任何令牌。
-	"net/http" // 独立本机假 API 服务。
+	"errors"
+	"flag"
+	"log"
+	"net/http"
 	"os"
-	"time" // 为读写设置上限。
-
-	"ai-code-reviewer/internal/fixture"
+	"time"
 )
 
 func main() {

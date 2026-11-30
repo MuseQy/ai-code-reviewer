@@ -1,17 +1,17 @@
 package main
 
 import (
-	"context"   // 监听生命周期与停机预算。
-	"errors"    // 正常关闭不视为故障。
-	"fmt"       // 对启动错误补充说明。
-	"log"       // 输出安全的监听和停机信息。
-	"net"       // 先绑定所有端口，任一失败就释放已经绑定的端口。
-	"net/http"  // 两个监听器共用业务依赖，各自提供不同路由。
-	"os"        // Ctrl+C 信号。
-	"os/signal" // 把操作系统信号转换成 context 取消。
-	"sync"      // 停机时等待全部 Serve goroutine 彻底退出。
-	"syscall"   // 兼容服务管理器的 SIGTERM。
-	"time"      // 有限等待正在处理的请求。
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
 )
 
 func serve(logger *log.Logger, budget time.Duration, servers ...*http.Server) error {

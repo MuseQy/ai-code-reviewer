@@ -1,6 +1,6 @@
 package model // GitHub 只是输入来源，业务模型不依赖 GitHub HTTP 客户端。
 
-import "errors" // 固定错误值供 HTTP、Service 和 GitHub 适配器共同识别。
+import "errors"
 
 var (
 	ErrGitHub     = errors.New("GitHub API failed")         // 网络、权限或响应格式失败。

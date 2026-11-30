@@ -2,8 +2,8 @@
 package model
 
 import (
-	"errors" // 创建各层可以共同识别的固定错误。
-	"time"   // 用 time.Time 表达时间，JSON 编码自动生成 RFC 3339 字符串。
+	"errors"
+	"time"
 )
 
 // 异步生命周期可 running → pending 重试；completed/failed 是终态，completed 不表示代码没有问题。

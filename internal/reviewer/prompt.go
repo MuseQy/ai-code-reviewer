@@ -1,10 +1,10 @@
 package reviewer // Prompt 组织属于适配层，不放入 HTTP Handler。
 
 import (
-	_ "embed"       // 仅引入编译器嵌入文件能力，因此用空白标识符导入。
-	"encoding/json" // 把语言名和编号后的代码编码成用户消息。
-	"fmt"           // 给每一行加上明确的行号。
-	"strings"       // Split 拆行，Builder 减少字符串反复分配。
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"strings"
 
 	"ai-code-reviewer/internal/model"
 )

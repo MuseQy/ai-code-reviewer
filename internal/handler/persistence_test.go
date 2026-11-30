@@ -6,12 +6,12 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
 	"ai-code-reviewer/internal/testutil"
-	"encoding/json" // 解码失败 task_id 和历史页。
-	"io"            // 丢弃测试日志。
-	"log"           // 组装 Handler。
-	"net/http"      // 状态码与请求方法。
-	"testing"       // 测试断言。
-	"time"          // 本地测试超时。
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"testing"
+	"time"
 )
 
 func TestFailedPostHasQueryableTask(t *testing.T) {

@@ -2,7 +2,7 @@ package service
 
 import (
 	"ai-code-reviewer/internal/model"
-	"context" // 入站请求只控制提交，不控制未来 Worker 的生命周期。
+	"context"
 )
 
 // Async 通过嵌入复用查询、输入校验和 Submit，只替换 Create 用例的行为。

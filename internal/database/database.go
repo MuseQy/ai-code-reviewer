@@ -2,16 +2,16 @@
 package database
 
 import (
-	"context"      // 让连接和查询遵守超时。
-	"database/sql" // 标准库连接池与事务 API。
-	"errors"       // 提取驱动错误的稳定 SQLSTATE。
-	"fmt"          // 生成不含连接串、密码和 SQL 参数的诊断。
-	"time"         // 配置连接生命周期。
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
 
 	"ai-code-reviewer/internal/model"
-	"github.com/jackc/pgx/v5"        // 解析 PostgreSQL 连接配置。
-	"github.com/jackc/pgx/v5/pgconn" // 识别 PostgreSQL 错误码。
-	"github.com/jackc/pgx/v5/stdlib" // 把 pgx 适配为 database/sql 驱动。
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 // Options 是数据库自身需要的配置，不依赖完整应用 Config。

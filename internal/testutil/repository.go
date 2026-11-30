@@ -3,11 +3,11 @@ package testutil
 
 import (
 	"ai-code-reviewer/internal/model"
-	"context"       // 测试 context 是否传递到存储边界。
-	"encoding/json" // 对测试结构体做深拷贝，避免共享切片和指针。
-	"sort"          // 模拟历史列表的确定排序。
-	"sync"          // 并发用例需要线程安全的替身。
-	"time"          // 替身生成时间戳。
+	"context"
+	"encoding/json"
+	"sort"
+	"sync"
+	"time"
 )
 
 type Repository struct {

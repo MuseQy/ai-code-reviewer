@@ -2,14 +2,13 @@
 package main
 
 import (
-	"context" // 给连接、锁等待、DDL 设置总预算。
-	"fmt"     // 输出版本状态。
-	"os"      // 读取子命令，设置非零失败退出码。
-	"time"    // 迁移最多等待 30 秒。
-
 	"ai-code-reviewer/internal/config"
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/migrations"
+	"context"
+	"fmt"
+	"os"
+	"time"
 )
 
 func main() {

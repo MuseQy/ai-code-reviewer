@@ -1,10 +1,10 @@
 package config
 
 import (
-	"fmt"     // 在开始处理之前拒绝不合理的预算。
-	"regexp"  // 队列前缀限制为安全、可辨认的字符。
-	"strconv" // 解析并发度配置。
-	"time"    // Worker 生命周期预算。
+	"fmt"
+	"regexp"
+	"strconv"
+	"time"
 )
 
 type Async struct {

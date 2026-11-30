@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"context"       // 保存快照也受仓库超时约束。
-	"encoding/json" // 结构体序列化为 JSONB。
+	"context"
+	"encoding/json"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/model"

@@ -1,12 +1,12 @@
 package handler
 
 import (
-	"errors"   // 分辨请求体超限。
-	"io"       // 一次读取原始字节，供验签和解析共同使用。
-	"log"      // 接入统一日志工具。
-	"mime"     // 支持 application/json; charset=utf-8。
-	"net/http" // Webhook 是 GitHub 主动发送的 POST 请求。
-	"time"     // 单次接收预算，与后台执行时间独立。
+	"errors"
+	"io"
+	"log"
+	"mime"
+	"net/http"
+	"time"
 
 	"ai-code-reviewer/internal/github"
 	"ai-code-reviewer/internal/model"

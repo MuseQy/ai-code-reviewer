@@ -1,10 +1,10 @@
 package repository
 
 import (
-	"context"      // 每个事务有明确的生命周期。
-	"database/sql" // 区分未找到可领取行和数据库故障。
-	"errors"       // errors.Is 保留包装错误的判断能力。
-	"time"         // 租约和退避以时长传入 SQL。
+	"context"
+	"database/sql"
+	"errors"
+	"time"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/model"

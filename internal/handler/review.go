@@ -2,17 +2,17 @@
 package handler
 
 import (
-	"context"       // 数据库就绪检查有更短的预算。
-	"encoding/json" // JSON 字节与 Go 结构体之间的转换。
-	"io"            // io.EOF 表示请求体已经读完。
-	"log"           // 输出服务器内部诊断信息。
-	"mime"          // 正确解析带 charset 等参数的 Content-Type。
-	"net/http"      // HTTP 请求、响应、路由和状态码。
-	"net/url"       // 严格解析历史查询参数，不忽略非法转义。
-	"strconv"       // 查询参数中的数字转换为整数。
-	"time"          // 接收 main 配置的整条请求时间预算。
+	"context"
+	"encoding/json"
+	"io"
+	"log"
+	"mime"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
 
-	"ai-code-reviewer/internal/model" // 业务输入与记录。
+	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/web"
 )
 

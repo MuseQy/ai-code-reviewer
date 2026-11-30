@@ -8,13 +8,14 @@ import (
 	"ai-code-reviewer/internal/idempotency"
 	"ai-code-reviewer/internal/repository"
 	"ai-code-reviewer/internal/service"
-	"context" // 初始化依赖。
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
 	"github.com/redis/go-redis/v9"
-	"log"      // 请求与生命周期日志。
-	"net/http" // 管理和 Webhook 两个独立监听。
-	"os"       // 环境变量和退出码。
-	"strings"  // 清理管理鉴权令牌空白。
-	"time"     // 接收预算与模型耗时无关。
 )
 
 func main() {

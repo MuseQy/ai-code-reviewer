@@ -6,12 +6,12 @@ import (
 	"ai-code-reviewer/internal/config"
 	"ai-code-reviewer/internal/queue"
 	"ai-code-reviewer/internal/repository"
-	"context"   // 进程生命周期。
-	"log"       // 仅输出安全日志。
-	"os"        // 输出、退出码、中断信号。
-	"os/signal" // Ctrl+C 转为取消。
-	"syscall"   // 服务管理器的 SIGTERM。
-	"time"      // 轮询与重连间隔。
+	"context"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 )
 
 func main() {

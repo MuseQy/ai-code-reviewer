@@ -2,14 +2,14 @@
 package service
 
 import (
-	"context"      // 传递取消，并为收尾落库创建有限的独立时间预算。
-	"crypto/rand"  // 生成不依赖进程计数器的随机 ID。
-	"encoding/hex" // 随机字节转换成便于放入 URL 的十六进制字符。
-	"errors"       // 按类别识别审查错误。
-	"fmt"          // 包装错误并保留错误链。
-	"strings"      // 校验空白、文本长度和零字符。
-	"time"         // 终态落库的超时类型。
-	"unicode/utf8" // PostgreSQL UTF-8 文本不接受无效编码。
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
 
 	"ai-code-reviewer/internal/model"
 )

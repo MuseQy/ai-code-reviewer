@@ -1,19 +1,19 @@
 package github
 
 import (
-	"bytes"         // 构造 PR Review Comment 回写请求体。
-	"context"       // API 请求和读响应都继承任务截止时间。
-	"encoding/json" // 解码 GitHub compare 响应与编码 PR 评论。
-	"errors"        // 识别网络超时。
-	"fmt"           // 安全错误信息只含程序文案和 HTTP 状态。
-	"io"            // 有界读取，避免大响应耗尽内存。
-	"net"           // 仅本机测试允许明文 HTTP。
-	"net/http"      // 可复用并发安全的客户端。
-	"net/url"       // 校验服务器配置的 API 根地址。
-	"strconv"       // 格式化 PR 编号。
-	"strings"       // 拼接已经验证过的固定路径和 SHA。
-	"time"          // 客户端最大网络等待。
-	"unicode/utf8"  // patch/path 必须能原样写入 UTF-8 数据库。
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
 
 	"ai-code-reviewer/internal/model"
 )

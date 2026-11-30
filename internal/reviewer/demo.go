@@ -2,10 +2,10 @@
 package reviewer
 
 import (
-	"context" // 即使不联网，也遵守取消约定。
-	"strings" // 兼容示例文件最后的单个换行。
+	"context"
+	"strings"
 
-	"ai-code-reviewer/internal/model" // 统一业务输入和输出。
+	"ai-code-reviewer/internal/model"
 )
 
 // demoCode 是 examples/create-review.json 中的固定示例，不是通用漏洞检测规则。

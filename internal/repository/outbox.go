@@ -1,11 +1,11 @@
 package repository
 
 import (
-	"context"       // 同一个短超时覆盖取待发事件、发布确认和提交。
-	"database/sql"  // sql.ErrNoRows 表示本轮无事件。
-	"encoding/json" // 只把小消息编码为 JSON，不把源码塞入队列。
-	"errors"        // 匹配查询结果。
-	"strconv"       // Outbox 数字 ID 转换成 RabbitMQ MessageId。
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"strconv"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/model"

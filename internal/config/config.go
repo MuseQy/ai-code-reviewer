@@ -2,13 +2,13 @@
 package config
 
 import (
-	"fmt"     // 为配置错误补充变量名。
-	"os"      // 读取当前进程继承的环境变量。
-	"strconv" // 将字符串转换成整数。
-	"strings" // 去除配置值首尾空白。
-	"time"    // 解析 45s、1m 等时长。
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
 
-	"ai-code-reviewer/internal/database" // 数据库自身的配置结构。
+	"ai-code-reviewer/internal/database"
 )
 
 // Config 只保存配置数据；HTTP 客户端、仓库等实际对象在 main 中创建。

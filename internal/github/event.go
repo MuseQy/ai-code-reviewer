@@ -2,10 +2,10 @@
 package github
 
 import (
-	"encoding/json" // Webhook 原始 JSON 解码为需要的少量字段。
-	"fmt"           // 返回固定的字段校验说明。
-	"strings"       // 识别分支 ref、全零 SHA 和仓库大小写。
-	"unicode/utf8"  // 在解码前拒绝无效 UTF-8 字节。
+	"encoding/json"
+	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"ai-code-reviewer/internal/model"
 )

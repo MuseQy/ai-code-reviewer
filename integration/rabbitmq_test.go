@@ -10,18 +10,18 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
 	"ai-code-reviewer/internal/worker"
-	"context"       // 给真实 MQ 操作统一截止时间。
-	"encoding/json" // API 凭据和队列消息。
-	"errors"        // 模拟确认后发布器崩溃。
-	"fmt"           // 随机命名空间。
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	amqp "github.com/rabbitmq/amqp091-go"
-	"io"                // 丢弃日志/读取响应。
-	"log"               // Worker 测试日志。
-	"net/http"          // 真实 HTTP 客户端。
-	"net/http/httptest" // 本地入口和假 GitHub。
-	"os"                // 显式测试连接串。
-	"strings"           // 输入 Reader。
-	"sync/atomic"       // 精确观察模型调用次数。
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )

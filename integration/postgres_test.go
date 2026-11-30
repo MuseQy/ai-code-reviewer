@@ -2,23 +2,23 @@
 package integration_test
 
 import (
-	"context"           // 所有测试网络/数据库操作都设超时。
-	"crypto/rand"       // 生成独立 schema 名，避免污染其他测试。
-	"database/sql"      // 连接池类型。
-	"encoding/hex"      // 随机字节生成安全名字。
-	"encoding/json"     // 比较创建与查询的完整 JSON。
-	"errors"            // 断言具体业务错误类别。
-	"io"                // 读取响应体、丢弃日志。
-	"log"               // 构造测试 HTTP 服务。
-	"net/http"          // 真实客户端请求。
-	"net/http/httptest" // 本机假供应商与应用服务。
-	"net/url"           // 给测试连接串增加 search_path。
-	"os"                // 只读取专用测试变量，不读取生产 DATABASE_URL。
-	"strings"           // 验证测试数据库名并生成请求。
-	"sync"              // 等待并发操作完成。
-	"sync/atomic"       // 无竞争地统计成功领取次数、模型调用次数。
-	"testing"           // 测试入口。
-	"time"              // 上下文和数据库超时。
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
 
 	"ai-code-reviewer/internal/database"
 	"ai-code-reviewer/internal/handler"
@@ -27,7 +27,7 @@ import (
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/service"
 	"ai-code-reviewer/migrations"
-	"github.com/jackc/pgx/v5" // Identifier.Sanitize 正确引用 schema 标识符。
+	"github.com/jackc/pgx/v5"
 )
 
 // isolatedDB 仅创建并清理自己随机命名的 schema；绝不 TRUNCATE/DROP 用户已有业务表。

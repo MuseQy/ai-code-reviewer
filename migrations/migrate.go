@@ -2,12 +2,12 @@
 package migrations
 
 import (
-	"context"       // 迁移也有总时间上限，锁等待不会无限进行。
-	"crypto/sha256" // 检测已应用脚本是否被修改。
-	"database/sql"  // 迁移 DDL 和版本记录共用事务。
-	"embed"         // 编译时把 SQL 文件打包进二进制。
-	"fmt"           // 构造版本错误和打印校验和。
-	"strings"       // 统一 CRLF/LF，避免不同系统换行改变校验和。
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"embed"
+	"fmt"
+	"strings"
 
 	"ai-code-reviewer/internal/database"
 )

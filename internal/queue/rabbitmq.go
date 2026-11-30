@@ -2,12 +2,12 @@
 package queue
 
 import (
-	"context" // 发布确认与消费的取消信号。
-	"fmt"     // 固定错误文案，不输出带账号密码的 AMQP URL。
-	"net"     // 连接与写入也要有限超时，不能只给等待确认设超时。
-	"time"    // 心跳、拨号和 socket 写入预算。
+	"context"
+	"fmt"
+	"net"
+	"time"
 
-	amqp "github.com/rabbitmq/amqp091-go" // RabbitMQ 团队维护的 AMQP 0-9-1 Go 客户端。
+	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 // Names 用前缀隔离队列；集成测试会使用独立前缀，绝不清理演示队列。
