@@ -53,10 +53,12 @@ func RunPool(ctx context.Context, deliveries <-chan amqp.Delivery, cfg PoolConfi
 		fatalErr   error
 		wg         sync.WaitGroup
 		allDone    = make(chan struct{})
+		stopIdle   = make(chan struct{})
 	)
 	stopConsume := func() {
 		stopping.Store(true)
 		cancelOnce.Do(func() {
+			close(stopIdle)
 			if cfg.CancelConsume != nil {
 				cfg.CancelConsume()
 			}
@@ -78,12 +80,17 @@ func RunPool(ctx context.Context, deliveries <-chan amqp.Delivery, cfg PoolConfi
 		go func(workerID int) {
 			defer wg.Done()
 			for {
+				if stopping.Load() {
+					return
+				}
 				var (
 					delivery amqp.Delivery
 					open     bool
 				)
 				select {
 				case <-execCtx.Done():
+					return
+				case <-stopIdle:
 					return
 				case delivery, open = <-deliveries:
 					if !open {

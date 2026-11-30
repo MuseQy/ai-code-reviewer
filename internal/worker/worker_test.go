@@ -9,6 +9,7 @@ import (
 
 	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/internal/worker"
+
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -159,4 +160,36 @@ func TestLeaseHeartbeatRenewsAndCancelsOnConflict(t *testing.T) {
 			t.Fatalf("lost=%v err=%v", lost.Load(), ctx.Err())
 		}
 	})
+}
+
+func TestRunPoolIdleWorkersExitImmediatelyWhenCancelDoesNotCloseChannel(t *testing.T) {
+	deliveries := make(chan amqp.Delivery) // 模拟网络断联：CancelConsume 无法关闭 deliveries 通道。
+	ctx, cancel := context.WithCancel(context.Background())
+
+	done := make(chan error, 1)
+	go func() {
+		done <- worker.RunPool(ctx, deliveries, worker.PoolConfig{
+			Concurrency:   4,
+			DrainTimeout:  5 * time.Second,
+			CancelConsume: func() {}, // 模拟 Broker 不可达，未关闭 deliveries。
+		}, func(context.Context, amqp.Delivery) error {
+			return nil
+		})
+	}()
+
+	time.Sleep(20 * time.Millisecond) // 让 4 个空闲 worker 进入 select 等待态。
+	started := time.Now()
+	cancel()
+
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("expected nil on shutdown, got %v", err)
+		}
+		if elapsed := time.Since(started); elapsed > 500*time.Millisecond {
+			t.Fatalf("idle workers waited too long during shutdown: %s", elapsed)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("idle workers hung until DrainTimeout when deliveries stayed open")
+	}
 }

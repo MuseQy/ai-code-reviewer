@@ -57,15 +57,20 @@ func run(logger *log.Logger) error {
 
 func dispatch(ctx context.Context, repo *repository.PostgresRepository, client *queue.Client) error {
 	for ctx.Err() == nil {
+		hasExpired := true
 		for i := 0; i < 20; i++ { // 有界批次保证恢复和取消检查始终有机会运行。
-			if _, err := repo.RecoverOne(ctx); err != nil {
-				return err
+			if hasExpired {
+				recovered, err := repo.RecoverOne(ctx)
+				if err != nil {
+					return err
+				}
+				hasExpired = recovered
 			}
 			sent, err := repo.DispatchOne(ctx, client.Publish)
 			if err != nil {
 				return err
 			}
-			if !sent {
+			if !sent && !hasExpired {
 				break
 			}
 		}
