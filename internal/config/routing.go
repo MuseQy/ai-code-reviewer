@@ -128,6 +128,20 @@ func loadEndpoint(prefix string, cfg Config, defaultModel string, fallbackPricin
 		}
 		ep.MaxOutputTokens = n
 	}
+	if raw := strings.TrimSpace(os.Getenv(prefix + "TEMPERATURE")); raw != "" {
+		t, err := temperatureEnv(prefix+"TEMPERATURE", "0")
+		if err != nil {
+			return ModelEndpoint{}, err
+		}
+		ep.Temperature = t
+	}
+	if raw := strings.TrimSpace(os.Getenv(prefix + "MAX_RETRIES")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 || n > 5 {
+			return ModelEndpoint{}, fmt.Errorf("%sMAX_RETRIES 必须为 0..5 的整数", prefix)
+		}
+		ep.MaxRetries = n
+	}
 
 	ver := strings.TrimSpace(os.Getenv(prefix + "PRICE_VERSION"))
 	inRate := strings.TrimSpace(os.Getenv(prefix + "INPUT_USD_PER_MILLION"))
