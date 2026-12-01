@@ -171,6 +171,7 @@ go test -count=1 ./...
 
 ## 工程设计文档
 
+- [性能基准、压力测试与 LLM 成本 A/B 评测报告](docs/benchmark.md)
 - [系统架构与可靠性工程设计](docs/architecture.md)：进程拓扑、双层入站幂等、Transactional Outbox、Worker 租约心跳、Schema 约束与 8-CTE 指标快照。
 - [Token 削减策略、模型分级路由与成本观测设计](docs/token-optimization.md)：三层成本漏斗、Hunk 级精准分块、`risk-route-v1` 规则矩阵与级联升级、两阶段调用账本及 A/B 评测口径。
 

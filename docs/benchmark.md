@@ -1,9 +1,9 @@
 # 性能基准、压力测试与 LLM 成本 A/B 评测报告
 
-> 本文档记录 `ai-code-reviewer` 在本地真实环境下的微基准（Go Benchmark）、入站吞吐与并发幂等压测、PostgreSQL 索引查询验证以及真实 LLM 双模型分级路由 A/B 评测数据。所有结果均可通过仓库内命令复现。
+> 本文档记录 `ai-code-reviewer` 在本地真实环境下的微基准（Go Benchmark）、入站吞吐与并发幂等压测以及真实 LLM 双模型分级路由 A/B 评测数据。所有结果均可通过仓库内命令复现。
 
 ## 测试环境
-- CPU / OS：<AMD Ryzen 9 7945HX with Radeon Graphics / Windows 11 / Go 1.26.2>
+- CPU / OS：AMD Ryzen 9 7945HX with Radeon Graphics / Windows 11 / Go 1.26.2
 - 中间件：Docker Compose（PostgreSQL 17、RabbitMQ 4.2、Redis 7.4）
 
 ---
@@ -48,7 +48,7 @@ go run ./cmd/bench-webhook -mode=idempotency -c 100
 复现命令：`go run ./cmd/ab-eval -dry-run=false`  
 评测模型：`cheap = deepseek-flash`，`flagship = kimi-k3.1-pro`，样本集：`cmd/ab-eval` 内置 8 类典型 PR（含锁文件/生成物噪声、纯单测、除零缺陷、鉴权、并发竞态、SQL DDL、多文件事务）。
 
-## A/B 汇总对比
+### 3.1 默认策略
 
 | 指标 | 对照组（全旗舰无过滤） | 实验组（过滤 + 分级路由） | 变化 / 说明 |
 | :--- | ---: | ---: | :--- |
@@ -64,7 +64,7 @@ go run ./cmd/bench-webhook -mode=idempotency -c 100
 > 1. **统一币种核算**：若跨厂商中存在人民币报价模型，均按固定汇率折算为 USD 并记录于 `PRICE_VERSION`，通过 `math/big.Rat` 精确汇总，避免浮点误差。
 > 2. **跨词表（Tokenizer）差异**：不同厂商词表对同一份 Go Diff 与中文 Prompt 存在约 10%~20% 分词计数差异，因此跨厂商场景下以**统一币种的实际账单总费用降幅**与**埋点缺陷召回率**作为核心决策指标，Token 数变化仅作同样本参考。
 
-### 附：级联升级
+### 3.2 高危复审策略（开启 -escalate-high=true 级联升级）
 
 复现命令：`go run ./cmd/ab-eval -dry-run=false -escalate-high=true` 
 
@@ -74,6 +74,6 @@ go run ./cmd/bench-webhook -mode=idempotency -c 100
 | 规划估算 Prompt（`char-class-v2`） | 14000 | 6795 | 削减 **51.5%** |
 | 真实消耗总 Token | 27768 | 14488 | 削减 **47.8%** |
 | 真实估算总费用 (USD) | $0.183829 | $0.072111 | 降本 **60.8%** |
-| 模型分层调用分布 (cheap / flagship) | 0 / 8 | 4 / 6 | 级联升级 2 次 |
+| 模型分层调用分布 (cheap / flagship) | 0 / 8 | 4 / 6 | `级联升级 2 次` |
 | 埋点缺陷检出覆盖率 | 5 / 5 | 5 / 5 | 总检出 Issue: 12 vs 12 |
 | 单任务耗时 P50 / P95 | 37.977s / 1m1.195s | 19.134s / 32.399s | - |
