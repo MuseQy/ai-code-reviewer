@@ -1255,8 +1255,8 @@
         <div class="routing-kpis">
           <div class="rkpi accent"><span class="rkpi-label">普通模型命中率</span><strong class="rkpi-val"
               id="r-cheap-hit">—</strong><span class="small" id="r-cheap-hit-sub">初始命中 / 路由总分块</span></div>
-          <div class="rkpi"><span class="rkpi-label">便宜 → 旗舰升级率</span><strong class="rkpi-val"
-              id="r-escalation">—</strong><span class="small" id="r-escalation-sub">升级 / 初始便宜分块</span></div>
+          <div class="rkpi"><span class="rkpi-label">普通 → 旗舰升级率</span><strong class="rkpi-val"
+              id="r-escalation">—</strong><span class="small" id="r-escalation-sub">升级 / 初始普通分块</span></div>
           <div class="rkpi"><span class="rkpi-label">普通模型失败率</span><strong class="rkpi-val"
               id="r-cheap-fail">—</strong><span class="small" id="r-cheap-fail-sub">估算费用 等待统计</span></div>
           <div class="rkpi"><span class="rkpi-label">旗舰模型失败率</span><strong class="rkpi-val"
@@ -1297,7 +1297,7 @@
       <section class="panel">
         <div class="panel-head">
           <h2><span class="smallmark" aria-hidden="true">/&gt;</span>提交审查</h2>
-          <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（便宜）</button><button
+          <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（普通）</button><button
               class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
         </div>
         <form class="panel-body" id="review-form">
@@ -1411,7 +1411,7 @@
     const when = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—';
     const sampleCode = 'func divide(a, b int) int {\n    return a / b\n}';
     const sampleComplexCode = 'var mu sync.Mutex\n\nfunc refreshToken(sessions map[string]string, userID, token string) {\n    go func() {\n        mu.Lock()\n        sessions[userID] = token\n        mu.Unlock()\n    }()\n}';
-    const tierNames = new Map([['cheap', '便宜 · cheap'], ['flagship', '旗舰 · flagship']]);
+    const tierNames = new Map([['cheap', '普通 · cheap'], ['flagship', '旗舰 · flagship']]);
     function tierBadge(tier) {
       if (!tier) return element('span', '单模型', 'tag');
       return element('span', tierNames.get(tier) || tier, 'tier-pill ' + (tierNames.has(tier) ? tier : ''));
@@ -1784,7 +1784,7 @@
             ['路由策略', rt.policy_version],
             ['初始层级 → 最终层级', (tierNames.get(rt.initial_tier) || rt.initial_tier || '未调用') + ' → ' + (tierNames.get(rt.final_tier) || rt.final_tier || '未调用')],
             ['自动升级', rt.escalated ? '是（' + (rt.escalation_reason || '自动升级') + '）' : '否'],
-            ['配置模型', '便宜: ' + (rt.cheap_model || '—') + ' / 旗舰: ' + (rt.flagship_model || '—')],
+            ['配置模型', '普通: ' + (rt.cheap_model || '—') + ' / 旗舰: ' + (rt.flagship_model || '—')],
             ['命中规则', (rt.reasons || []).join('，') || '—']
           ]));
         }
