@@ -29,6 +29,18 @@ func GitHubHandler() http.Handler {
 			},
 		}) // 忽略的是写回错误；演示客户端断开不需要再写第二份错误响应。
 	})
+	mux.HandleFunc("GET /repos/acme/demo/pulls/7", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"number": 7, "head": map[string]string{"sha": HeadSHA}})
+	})
+	mux.HandleFunc("GET /repos/acme/demo/pulls/7/reviews", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	})
+	mux.HandleFunc("GET /repos/acme/demo/issues/7/comments", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	})
 	return mux
 }
 

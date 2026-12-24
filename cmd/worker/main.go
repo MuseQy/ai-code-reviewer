@@ -170,7 +170,7 @@ func run(logger *log.Logger) error {
 	if gh.PostReview {
 		commenter = changes
 	}
-	w := &worker.Worker{Repo: repository.NewPostgres(db, cfg.DBTimeout), Reviewer: runner, Changes: changes, Commenter: commenter,
+	w := &worker.Worker{Repo: repository.NewPostgres(db, cfg.DBTimeout).WithPRWriteback(gh.PostReview), Reviewer: runner, Changes: changes, Commenter: commenter,
 		TaskTimeout: async.TaskTimeout, Lease: async.Lease, FinalizeTimeout: cfg.DBTimeout, Logger: logger}
 	for ctx.Err() == nil {
 		client, err := queue.Connect(async.URL, async.Prefix)

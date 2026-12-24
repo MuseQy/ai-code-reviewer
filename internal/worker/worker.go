@@ -19,6 +19,11 @@ type PRCommenter interface {
 	PostPRReview(ctx context.Context, source model.GitHubSource, result model.ReviewResult) error
 }
 
+// TaskPRCommenter 是可选扩展接口：回写前核对 PR 最新 head SHA 并使用任务标记防重。
+type TaskPRCommenter interface {
+	PostPRReviewForTask(ctx context.Context, taskID string, source model.GitHubSource, result model.ReviewResult) error
+}
+
 type Worker struct {
 	Repo                                *repository.PostgresRepository // Claim 返回携带 attempt 的仓库，限制旧执行写回。
 	Reviewer                            service.Reviewer               // 审查器接口（可注入单模型或分级路由 Runner）。
@@ -169,10 +174,27 @@ func (w *Worker) Handle(ctx context.Context, delivery amqp.Delivery) error {
 			commentTimeout = w.FinalizeTimeout
 		}
 		commentCtx, cancelComment := context.WithTimeout(context.WithoutCancel(ctx), commentTimeout)
-		if commentErr := w.Commenter.PostPRReview(commentCtx, *task.Source, *task.Result); commentErr != nil {
-			logger.Printf("task=%s pr=%d github comment write-back failed: %v", task.ID, task.Source.PRNumber, commentErr)
+		post := func(postCtx context.Context, t model.Review) error {
+			if aware, ok := w.Commenter.(TaskPRCommenter); ok {
+				return aware.PostPRReviewForTask(postCtx, t.ID, *t.Source, *t.Result)
+			}
+			return w.Commenter.PostPRReview(postCtx, *t.Source, *t.Result)
+		}
+		if task.WritebackStatus == "pending" && w.Repo != nil {
+			if _, wbErr := w.Repo.DeliverWriteback(commentCtx, task.ID, commentTimeout+5*time.Second, post); wbErr != nil {
+				logger.Printf("task=%s pr=%d github comment write-back tracking error: %v", task.ID, task.Source.PRNumber, wbErr)
+			}
+			if refreshed, getErr := w.Repo.GetByID(commentCtx, task.ID); getErr == nil {
+				task = refreshed
+				logger.Printf("task=%s pr=%d writeback_status=%s writeback_attempts=%d writeback_error=%s",
+					task.ID, task.Source.PRNumber, task.WritebackStatus, task.WritebackAttempts, task.WritebackError)
+			}
 		} else {
-			logger.Printf("task=%s pr=%d github comment posted", task.ID, task.Source.PRNumber)
+			if commentErr := post(commentCtx, task); commentErr != nil {
+				logger.Printf("task=%s pr=%d github comment write-back failed: %v", task.ID, task.Source.PRNumber, commentErr)
+			} else {
+				logger.Printf("task=%s pr=%d github comment posted", task.ID, task.Source.PRNumber)
+			}
 		}
 		cancelComment()
 	}

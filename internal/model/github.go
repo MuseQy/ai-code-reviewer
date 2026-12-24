@@ -3,9 +3,10 @@ package model // GitHub 只是输入来源，业务模型不依赖 GitHub HTTP �
 import "errors"
 
 var (
-	ErrGitHub     = errors.New("GitHub API failed")         // 网络、权限或响应格式失败。
-	ErrGitHubBusy = errors.New("GitHub API rate limited")   // 限流或配额耗尽。
-	ErrDiffLimit  = errors.New("diff exceeds review scope") // 不静默截断后声称完整审查。
+	ErrGitHub      = errors.New("GitHub API failed")                  // 网络、权限或响应格式失败。
+	ErrGitHubBusy  = errors.New("GitHub API rate limited")            // 限流或配额耗尽。
+	ErrDiffLimit   = errors.New("diff exceeds review scope")          // 不静默截断后声称完整审查。
+	ErrPRHeadStale = errors.New("PR head has advanced past head_sha") // 回写前发现 PR 已推进到新提交，跳过旧报告自动评论。
 )
 
 // GitHubSource 是可持久化的事件快照；不保存凭证或 payload 中的 URL。

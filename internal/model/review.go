@@ -77,25 +77,28 @@ type ReviewResult struct {
 
 // Review 是任务表、报告表和问题明细表组装出的完整查询视图。
 type Review struct {
-	Calls         []CallRecord  `json:"calls,omitempty"` // 包含失败尝试的调用事实；查询不再调用模型。
-	Replayed      bool          `json:"-"`               // 仅本次接收响应使用；不是数据库中的任务状态。
-	Attempts      int           `json:"attempts"`        // 已领取的执行次数；首次成功为 1，最多 3。
-	LeaseUntil    *time.Time    `json:"lease_until"`     // running 的执行权截止时间；其他状态通常为 null。
-	NextAttemptAt time.Time     `json:"next_attempt_at"` // pending 任务的最早可执行时间。
-	LastErrorCode string        `json:"last_error_code"` // 最近一次失败，可在重试尚未结束时排查。
-	Source        *GitHubSource `json:"source"`          // 原始事件的必要字段；手动输入为 null。
-	Changes       *ChangeSet    `json:"changes"`         // 已获取的 Diff 快照；获取失败前为 null。
-	Repo          string        `json:"repo"`            // 未填写时为空字符串。
-	CommitID      string        `json:"commit_id"`       // 用户提供的提交标签。
-	File          string        `json:"file"`            // 手动单片段文件标签；GitHub 多文件信息在 Changes 与 Issue.File。
-	Error         *Failure      `json:"error"`           // 仅 failed 有值；不保存上游原始错误。
-	UpdatedAt     time.Time     `json:"updated_at"`      // 最近状态更新时间，由 PostgreSQL 生成。
-	ID            string        `json:"id"`              // 服务器生成，用于 GET 查询。
-	Language      string        `json:"language"`        // Service 规范化后的语言名。
-	Code          string        `json:"code"`            // 保留用户原始输入，便于对照行号。
-	Status        string        `json:"status"`          // pending/running/completed/failed。
-	Result        *ReviewResult `json:"result"`          // 未成功时为 nil，JSON 为 null。
-	CreatedAt     time.Time     `json:"created_at"`      // 记录本次任务开始的时间，使用 UTC。
+	Calls             []CallRecord  `json:"calls,omitempty"`              // 包含失败尝试的调用事实；查询不再调用模型。
+	Replayed          bool          `json:"-"`                            // 仅本次接收响应使用；不是数据库中的任务状态。
+	Attempts          int           `json:"attempts"`                     // 已领取的执行次数；首次成功为 1，最多 3。
+	LeaseUntil        *time.Time    `json:"lease_until"`                  // running 的执行权截止时间；其他状态通常为 null。
+	NextAttemptAt     time.Time     `json:"next_attempt_at"`              // pending 任务的最早可执行时间。
+	LastErrorCode     string        `json:"last_error_code"`              // 最近一次失败，可在重试尚未结束时排查。
+	WritebackStatus   string        `json:"writeback_status,omitempty"`   // pending / posted / stale / failed / ""
+	WritebackAttempts int           `json:"writeback_attempts,omitempty"` // 已尝试回写 GitHub PR 评论次数。
+	WritebackError    string        `json:"writeback_error,omitempty"`    // 最近一次回写失败或过期类别。
+	Source            *GitHubSource `json:"source"`                       // 原始事件的必要字段；手动输入为 null。
+	Changes           *ChangeSet    `json:"changes"`                      // 已获取的 Diff 快照；获取失败前为 null。
+	Repo              string        `json:"repo"`                         // 未填写时为空字符串。
+	CommitID          string        `json:"commit_id"`                    // 用户提供的提交标签。
+	File              string        `json:"file"`                         // 手动单片段文件标签；GitHub 多文件信息在 Changes 与 Issue.File。
+	Error             *Failure      `json:"error"`                        // 仅 failed 有值；不保存上游原始错误。
+	UpdatedAt         time.Time     `json:"updated_at"`                   // 最近状态更新时间，由 PostgreSQL 生成。
+	ID                string        `json:"id"`                           // 服务器生成，用于 GET 查询。
+	Language          string        `json:"language"`                     // Service 规范化后的语言名。
+	Code              string        `json:"code"`                         // 保留用户原始输入，便于对照行号。
+	Status            string        `json:"status"`                       // pending/running/completed/failed。
+	Result            *ReviewResult `json:"result"`                       // 未成功时为 nil，JSON 为 null。
+	CreatedAt         time.Time     `json:"created_at"`                   // 记录本次任务开始的时间，使用 UTC。
 }
 
 // Failure 是可公开、可存储的失败描述，与 Go 的 error 接口不同。

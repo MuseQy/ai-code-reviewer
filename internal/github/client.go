@@ -222,9 +222,109 @@ type prReviewRequest struct {
 	Comments []prReviewComment `json:"comments,omitempty"`
 }
 
+// ReviewMarker 生成稳定去重标记，嵌入评论末尾以便重试恢复时跳过已发送的报告。
+func ReviewMarker(taskID, headSHA string) string {
+	if strings.TrimSpace(taskID) == "" || !objectID.MatchString(headSHA) {
+		return ""
+	}
+	return fmt.Sprintf("<!-- ai-code-reviewer:task=%s:head=%s -->", taskID, headSHA)
+}
+
+// CheckPRHead 读取 PR 当前最新 head SHA，避免较慢的旧提交审查在 PR 更新后覆盖或污染新版本讨论。
+func (c *Client) CheckPRHead(ctx context.Context, source model.GitHubSource) (string, error) {
+	if err := source.Validate(); err != nil {
+		return "", err
+	}
+	if source.Event != "pull_request" || source.PRNumber < 1 {
+		return "", nil
+	}
+	var pr struct {
+		Head struct {
+			SHA string `json:"sha"`
+		} `json:"head"`
+	}
+	endpoint := c.baseURL + "/repos/" + source.Repo + "/pulls/" + strconv.Itoa(source.PRNumber)
+	if err := c.getJSON(ctx, endpoint, &pr); err != nil {
+		return "", err
+	}
+	if !objectID.MatchString(pr.Head.SHA) {
+		return "", model.ErrGitHub
+	}
+	return pr.Head.SHA, nil
+}
+
+const maxMarkerPages = 10
+
+func (c *Client) hasMarkerInPagedList(ctx context.Context, baseEndpoint, marker string) (bool, error) {
+	for page := 1; page <= maxMarkerPages; page++ {
+		var items []struct {
+			Body string `json:"body"`
+		}
+		endpoint := fmt.Sprintf("%s?per_page=100&page=%d", baseEndpoint, page)
+		if err := c.getJSON(ctx, endpoint, &items); err != nil {
+			return false, err
+		}
+		for _, item := range items {
+			if strings.Contains(item.Body, marker) {
+				return true, nil
+			}
+		}
+		if len(items) < 100 {
+			return false, nil
+		}
+	}
+	return false, nil
+}
+
+// HasPostedReviewMarker 检查同一 PR 的既有 Review 或 Issue 评论中是否已存在本任务的去重标记（支持有界分页）。
+func (c *Client) HasPostedReviewMarker(ctx context.Context, source model.GitHubSource, marker string) (bool, error) {
+	if marker == "" || source.Event != "pull_request" || source.PRNumber < 1 {
+		return false, nil
+	}
+	reviewsBase := c.baseURL + "/repos/" + source.Repo + "/pulls/" + strconv.Itoa(source.PRNumber) + "/reviews"
+	found, err := c.hasMarkerInPagedList(ctx, reviewsBase, marker)
+	if err != nil || found {
+		return found, err
+	}
+	commentsBase := c.baseURL + "/repos/" + source.Repo + "/issues/" + strconv.Itoa(source.PRNumber) + "/comments"
+	return c.hasMarkerInPagedList(ctx, commentsBase, marker)
+}
+
+// PostPRReviewForTask 在回写前校验 PR 最新 head SHA 并执行去重检测，确保不发布过期或重复评论。
+func (c *Client) PostPRReviewForTask(ctx context.Context, taskID string, source model.GitHubSource, result model.ReviewResult) error {
+	if err := source.Validate(); err != nil {
+		return err
+	}
+	if source.Event != "pull_request" || source.PRNumber < 1 {
+		return nil
+	}
+	currentHead, err := c.CheckPRHead(ctx, source)
+	if err != nil {
+		return err
+	}
+	if currentHead != source.HeadSHA {
+		return model.ErrPRHeadStale
+	}
+	marker := ReviewMarker(taskID, source.HeadSHA)
+	if marker != "" {
+		exists, err := c.HasPostedReviewMarker(ctx, source, marker)
+		if err != nil {
+			return err
+		}
+		if exists {
+			return nil
+		}
+	}
+	return c.postPRReviewWithMarker(ctx, source, result, marker, true)
+}
+
 // PostPRReview 将通过行号校验的审查报告回写到 GitHub Pull Request：
 // 优先调用 Pull Request Reviews API（按文件和行号挂行内评论）；若因 diff 位置边界返回 422，自动降级为 PR 汇总评论。
 func (c *Client) PostPRReview(ctx context.Context, source model.GitHubSource, result model.ReviewResult) error {
+	return c.postPRReviewWithMarker(ctx, source, result, "", false)
+}
+
+func (c *Client) postPRReviewWithMarker(ctx context.Context, source model.GitHubSource, result model.ReviewResult, marker string, verifyHeadOnFallback bool) error {
 	if err := source.Validate(); err != nil {
 		return err
 	}
@@ -243,7 +343,7 @@ func (c *Client) PostPRReview(ctx context.Context, source model.GitHubSource, re
 			Body: fmt.Sprintf("**[%s]** %s\n\n**建议**：%s", strings.ToUpper(issue.Severity), issue.Message, issue.Suggestion),
 		})
 	}
-	summaryBody := formatPRSummary(result, false)
+	summaryBody := formatPRSummary(result, false, marker)
 	reviewPayload := prReviewRequest{
 		CommitID: source.HeadSHA,
 		Event:    "COMMENT",
@@ -256,9 +356,19 @@ func (c *Client) PostPRReview(ctx context.Context, source model.GitHubSource, re
 		return nil
 	}
 	if status == http.StatusUnprocessableEntity {
+		if verifyHeadOnFallback {
+			// 422 可能由 PR 刚刚推进到新提交引起；降级发不绑定 commit_id 的汇总评论前再次确认最新 head。
+			currentHead, checkErr := c.CheckPRHead(ctx, source)
+			if checkErr != nil {
+				return checkErr
+			}
+			if currentHead != source.HeadSHA {
+				return model.ErrPRHeadStale
+			}
+		}
 		// 行内评论遇到 GitHub diff 位置校验失败（422）时，优雅降级为普通 PR Issue Comment，确保报告不丢失。
 		fallbackEndpoint := c.baseURL + "/repos/" + source.Repo + "/issues/" + strconv.Itoa(source.PRNumber) + "/comments"
-		_, fallbackErr := c.postJSON(ctx, fallbackEndpoint, map[string]string{"body": formatPRSummary(result, true)})
+		_, fallbackErr := c.postJSON(ctx, fallbackEndpoint, map[string]string{"body": formatPRSummary(result, true, marker)})
 		return fallbackErr
 	}
 	return err
@@ -295,7 +405,7 @@ func (c *Client) postJSON(ctx context.Context, endpoint string, payload any) (in
 	return resp.StatusCode, nil
 }
 
-func formatPRSummary(result model.ReviewResult, includeIssues bool) string {
+func formatPRSummary(result model.ReviewResult, includeIssues bool, marker string) string {
 	var b strings.Builder
 	b.WriteString("## AI Code Review\n\n")
 	b.WriteString(result.Summary)
@@ -310,6 +420,11 @@ func formatPRSummary(result model.ReviewResult, includeIssues bool) string {
 			}
 			fmt.Fprintf(&b, "- **[%s]** %s — %s（建议：%s）\n", strings.ToUpper(issue.Severity), loc, issue.Message, issue.Suggestion)
 		}
+	}
+	if marker != "" {
+		b.WriteString("\n")
+		b.WriteString(marker)
+		b.WriteString("\n")
 	}
 	return b.String()
 }

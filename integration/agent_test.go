@@ -172,3 +172,131 @@ func TestPRAgentWebhookToReviewComment(t *testing.T) {
 	}
 	t.Log("PR #7 · Webhook 202 → Outbox → RabbitMQ → Worker → 2 个工具 → PostgreSQL → 本机模拟 GitHub 收到 divide.go:4 行评")
 }
+
+func TestPRWritebackRecoveryDedupAndStaleHead(t *testing.T) {
+	db, _ := isolatedDB(t)
+	mustMigrate(t, db)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+
+	repo := repository.NewPostgres(db, 3*time.Second).WithPRWriteback(true)
+	pr := model.GitHubSource{
+		DeliveryID: "wb-delivery-1", Event: "pull_request", Action: "opened",
+		Repo: "acme/demo", BaseSHA: fixture.BaseSHA, HeadSHA: fixture.HeadSHA, Ref: "feature", PRNumber: 7,
+	}
+	task := model.Review{ID: "task-wb-recover", Language: "diff", Repo: pr.Repo, CommitID: pr.HeadSHA, Source: &pr}
+	if err := repo.CreateTask(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Start(ctx, task.ID); err != nil {
+		t.Fatal(err)
+	}
+	report := model.ReviewResult{
+		Summary:  "found bug",
+		Issues:   []model.Issue{{File: "divide.go", Severity: "high", Line: 4, Message: "div zero", Suggestion: "check b"}},
+		Metadata: model.ReviewMetadata{Provider: "openai-compatible", Model: "fixture", PromptVersion: reviewer.AgentPromptVersion},
+	}
+	if err := repo.Complete(ctx, task.ID, report); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := repo.GetByID(ctx, task.ID)
+	if err != nil || saved.WritebackStatus != "pending" {
+		t.Fatalf("expected pending writeback after Complete, got %+v err=%v", saved, err)
+	}
+
+	var attempts atomic.Int32
+	var posted atomic.Int32
+	currentHead := fixture.HeadSHA
+	var reviewBody string
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "GET /repos/acme/demo/pulls/7":
+			_ = json.NewEncoder(w).Encode(map[string]any{"head": map[string]string{"sha": currentHead}})
+		case "GET /repos/acme/demo/pulls/7/reviews":
+			if reviewBody != "" {
+				_ = json.NewEncoder(w).Encode([]map[string]string{{"body": reviewBody}})
+				return
+			}
+			_, _ = w.Write([]byte("[]"))
+		case "GET /repos/acme/demo/issues/7/comments":
+			_, _ = w.Write([]byte("[]"))
+		case "POST /repos/acme/demo/pulls/7/reviews":
+			if attempts.Add(1) == 1 {
+				w.WriteHeader(http.StatusServiceUnavailable) // 首次模拟 GitHub 503
+				return
+			}
+			var req struct{ Body string }
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			reviewBody = req.Body
+			posted.Add(1)
+			w.WriteHeader(http.StatusCreated)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer gh.Close()
+	client, err := github.NewClient(gh.URL, "", 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	postFn := func(c context.Context, t model.Review) error {
+		return client.PostPRReviewForTask(c, t.ID, *t.Source, *t.Result)
+	}
+
+	// 1. 首次回写遇 503，状态应留在 pending 并记录错误，且不重调模型。
+	if ran, err := repo.DeliverWriteback(ctx, task.ID, 10*time.Second, postFn); err != nil || !ran {
+		t.Fatalf("first deliver: ran=%v err=%v", ran, err)
+	}
+	after1, _ := repo.GetByID(ctx, task.ID)
+	if after1.WritebackStatus != "pending" || after1.WritebackAttempts != 1 || after1.WritebackError != "github_error" {
+		t.Fatalf("unexpected state after 503: %+v", after1)
+	}
+
+	// 2. 跳过退避窗口，由 Relay 通用补发（taskID=""）成功送达并标记 posted。
+	if _, err := db.ExecContext(ctx, `UPDATE review_tasks SET writeback_next_at = clock_timestamp() WHERE id = $1`, task.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ran, err := repo.DeliverWriteback(ctx, "", 10*time.Second, postFn); err != nil || !ran {
+		t.Fatalf("retry deliver: ran=%v err=%v", ran, err)
+	}
+	after2, _ := repo.GetByID(ctx, task.ID)
+	if after2.WritebackStatus != "posted" || after2.WritebackAttempts != 2 || posted.Load() != 1 {
+		t.Fatalf("unexpected state after retry: %+v posted=%d", after2, posted.Load())
+	}
+	// 验证回写重试与完成不会修改 review_tasks.updated_at，避免干扰同 PR 新提交的 PreviousReview 历史查询。
+	if !after2.UpdatedAt.Equal(saved.UpdatedAt) {
+		t.Fatalf("writeback mutated updated_at: before=%s after=%s", saved.UpdatedAt, after2.UpdatedAt)
+	}
+	nextPR := pr
+	nextPR.DeliveryID = "wb-delivery-next"
+	nextPR.HeadSHA = strings.Repeat("d", 40)
+	nextTask := model.Review{ID: "task-wb-next-commit", Language: "diff", Repo: nextPR.Repo, CommitID: nextPR.HeadSHA, Source: &nextPR}
+	if err := repo.CreateTask(ctx, nextTask); err != nil {
+		t.Fatal(err)
+	}
+	claimedNext, err := repo.Claim(ctx, nextTask.ID, 30*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev, err := claimedNext.PreviousReview(ctx, nextTask.ID)
+	if err != nil || prev == nil || prev.HeadSHA != fixture.HeadSHA || prev.Summary != "found bug" {
+		t.Fatalf("expected prior review visible after writeback: prev=%+v err=%v", prev, err)
+	}
+
+	// 3. 另一条旧提交任务在 PR 已更新到新 head 时自动标为 stale 并跳过发评。
+	taskStale := model.Review{ID: "task-wb-stale", Language: "diff", Repo: pr.Repo, CommitID: pr.HeadSHA, Source: &pr}
+	if err := repo.CreateTask(ctx, taskStale); err != nil {
+		t.Fatal(err)
+	}
+	_ = repo.Start(ctx, taskStale.ID)
+	_ = repo.Complete(ctx, taskStale.ID, report)
+	currentHead = strings.Repeat("b", 40)
+	if ran, err := repo.DeliverWriteback(ctx, taskStale.ID, 10*time.Second, postFn); err != nil || !ran {
+		t.Fatalf("stale deliver: ran=%v err=%v", ran, err)
+	}
+	afterStale, _ := repo.GetByID(ctx, taskStale.ID)
+	if afterStale.WritebackStatus != "stale" || afterStale.WritebackError != "pr_head_stale" || posted.Load() != 1 {
+		t.Fatalf("expected stale skip, got %+v posted=%d", afterStale, posted.Load())
+	}
+}

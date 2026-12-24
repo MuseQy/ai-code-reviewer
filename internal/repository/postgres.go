@@ -14,13 +14,21 @@ import (
 )
 
 type PostgresRepository struct {
-	attempt int           // 大于 0 时，本仓库只允许当前执行版本且租约有效的写入。
-	db      *sql.DB       // 共享连接池；仓库不负责关闭它。
-	timeout time.Duration // 一次仓库操作的上限，包含等连接、SQL 和结果读取。
+	attempt         int           // 大于 0 时，本仓库只允许当前执行版本且租约有效的写入。
+	enableWriteback bool          // 为 true 时，完成 PR 任务的同时在同事务里登记待回写状态。
+	db              *sql.DB       // 共享连接池；仓库不负责关闭它。
+	timeout         time.Duration // 一次仓库操作的上限，包含等连接、SQL 和结果读取。
 }
 
 func NewPostgres(db *sql.DB, timeout time.Duration) *PostgresRepository {
-	return &PostgresRepository{db: db, timeout: timeout} // 由 main 传入可用连接池。
+	return &PostgresRepository{db: db, timeout: timeout} // 由 main 负责组装。
+}
+
+// WithPRWriteback 返回开启/关闭 PR 持久化回写意图的仓库副本，不修改原实例。
+func (p *PostgresRepository) WithPRWriteback(enabled bool) *PostgresRepository {
+	cp := *p
+	cp.enableWriteback = enabled
+	return &cp
 }
 
 func (p *PostgresRepository) Ping(ctx context.Context) error {
@@ -92,8 +100,21 @@ func (p *PostgresRepository) Complete(ctx context.Context, id string, report mod
 	}
 	defer tx.Rollback() // 任意中途错误都回滚；成功 Commit 后 Rollback 只返回 ErrTxDone，可忽略。
 	changed, err := tx.ExecContext(ctx, `UPDATE review_tasks
-        SET status = 'completed', lease_until = NULL, last_error_code = NULL, updated_at = clock_timestamp()
-        WHERE id = $1 AND status = 'running' AND (($2=0 AND attempts=0 AND lease_until IS NULL) OR ($2>0 AND attempts=$2 AND lease_until>clock_timestamp()))`, id, p.attempt)
+        SET status = 'completed',
+            lease_until = NULL,
+            last_error_code = NULL,
+            writeback_status = CASE
+                WHEN $3 AND github_source->>'event' = 'pull_request' AND COALESCE((github_source->>'pr_number')::int, 0) > 0
+                THEN 'pending'
+                ELSE ''
+            END,
+            writeback_next_at = CASE
+                WHEN $3 AND github_source->>'event' = 'pull_request' AND COALESCE((github_source->>'pr_number')::int, 0) > 0
+                THEN clock_timestamp()
+                ELSE NULL
+            END,
+            updated_at = clock_timestamp()
+        WHERE id = $1 AND status = 'running' AND (($2=0 AND attempts=0 AND lease_until IS NULL) OR ($2>0 AND attempts=$2 AND lease_until>clock_timestamp()))`, id, p.attempt, p.enableWriteback)
 	if err := changedOne(changed, err); err != nil {
 		return err
 	}
@@ -165,9 +186,11 @@ func (p *PostgresRepository) GetByID(ctx context.Context, id string) (model.Revi
 	var source, changes []byte                 // SQL NULL 扫描为 nil 字节切片。
 	var errorCode, errorMessage sql.NullString // SQL NULL 不能直接 Scan 到普通 string。
 	err = tx.QueryRowContext(ctx, `SELECT id, language, code, repo, commit_id, file,
-        status, error_code, error_message, created_at, updated_at, github_source, changes, attempts, lease_until, next_attempt_at, COALESCE(last_error_code,'') FROM review_tasks WHERE id = $1`, id).
+        status, error_code, error_message, created_at, updated_at, github_source, changes, attempts, lease_until, next_attempt_at, COALESCE(last_error_code,''),
+        writeback_status, writeback_attempts, writeback_error FROM review_tasks WHERE id = $1`, id).
 		Scan(&task.ID, &task.Language, &task.Code, &task.Repo, &task.CommitID, &task.File,
-			&task.Status, &errorCode, &errorMessage, &task.CreatedAt, &task.UpdatedAt, &source, &changes, &task.Attempts, &task.LeaseUntil, &task.NextAttemptAt, &task.LastErrorCode)
+			&task.Status, &errorCode, &errorMessage, &task.CreatedAt, &task.UpdatedAt, &source, &changes, &task.Attempts, &task.LeaseUntil, &task.NextAttemptAt, &task.LastErrorCode,
+			&task.WritebackStatus, &task.WritebackAttempts, &task.WritebackError)
 	// Scan 按 SELECT 的列顺序赋值，传 & 地址才能修改 Go 变量。
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.Review{}, model.ErrNotFound

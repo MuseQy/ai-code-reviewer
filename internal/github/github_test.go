@@ -272,4 +272,135 @@ func TestPostPRReviewInlineAndFallbackOn422(t *testing.T) {
 			t.Fatalf("fallback failed: paths=%v body=%s", paths, fallbackBody)
 		}
 	})
+
+	t.Run("task_writeback_skips_stale_head_and_deduplicates", func(t *testing.T) {
+		currentHead := pr.HeadSHA
+		postedBodies := []string{}
+		postCount := 0
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch r.Method + " " + r.URL.Path {
+			case "GET /repos/acme/demo/pulls/7":
+				_ = json.NewEncoder(w).Encode(map[string]any{"head": map[string]string{"sha": currentHead}})
+			case "GET /repos/acme/demo/pulls/7/reviews":
+				items := make([]map[string]string, 0, len(postedBodies))
+				for _, b := range postedBodies {
+					items = append(items, map[string]string{"body": b})
+				}
+				_ = json.NewEncoder(w).Encode(items)
+			case "GET /repos/acme/demo/issues/7/comments":
+				_, _ = io.WriteString(w, "[]")
+			case "POST /repos/acme/demo/pulls/7/reviews":
+				postCount++
+				var req struct {
+					Body string `json:"body"`
+				}
+				_ = json.NewDecoder(r.Body).Decode(&req)
+				postedBodies = append(postedBodies, req.Body)
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w, `{"id":3}`)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer upstream.Close()
+
+		client, _ := github.NewClient(upstream.URL, "gh-token", time.Second)
+		// 1. 首次提交成功，且正文携带任务去重标记。
+		if err := client.PostPRReviewForTask(context.Background(), "task-wb-1", pr, report); err != nil {
+			t.Fatal(err)
+		}
+		if postCount != 1 || !strings.Contains(postedBodies[0], github.ReviewMarker("task-wb-1", pr.HeadSHA)) {
+			t.Fatalf("postCount=%d body=%q", postCount, postedBodies)
+		}
+		// 2. 重试同一任务时检测到既有标记，直接幂等跳过不重复发评。
+		if err := client.PostPRReviewForTask(context.Background(), "task-wb-1", pr, report); err != nil {
+			t.Fatal(err)
+		}
+		if postCount != 1 {
+			t.Fatalf("duplicate review posted: count=%d", postCount)
+		}
+		// 3. PR 已推进到新提交时返回 ErrPRHeadStale 且不发评论。
+		currentHead = strings.Repeat("9", 40)
+		if err := client.PostPRReviewForTask(context.Background(), "task-wb-2", pr, report); !errors.Is(err, model.ErrPRHeadStale) {
+			t.Fatalf("expected ErrPRHeadStale, got %v", err)
+		}
+		if postCount != 1 {
+			t.Fatalf("stale review posted: count=%d", postCount)
+		}
+	})
+
+	t.Run("dedup_marker_found_on_page_2", func(t *testing.T) {
+		marker := github.ReviewMarker("task-page-2", pr.HeadSHA)
+		postCount := 0
+		commentPages := 0
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch r.Method + " " + r.URL.Path {
+			case "GET /repos/acme/demo/pulls/7":
+				_ = json.NewEncoder(w).Encode(map[string]any{"head": map[string]string{"sha": pr.HeadSHA}})
+			case "GET /repos/acme/demo/pulls/7/reviews":
+				_, _ = io.WriteString(w, "[]")
+			case "GET /repos/acme/demo/issues/7/comments":
+				commentPages++
+				if r.URL.Query().Get("page") == "1" {
+					items := make([]map[string]string, 100)
+					for i := range items {
+						items[i] = map[string]string{"body": "old discussion"}
+					}
+					_ = json.NewEncoder(w).Encode(items)
+					return
+				}
+				_ = json.NewEncoder(w).Encode([]map[string]string{{"body": "summary\n" + marker}})
+			case "POST /repos/acme/demo/pulls/7/reviews":
+				postCount++
+				w.WriteHeader(http.StatusCreated)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer upstream.Close()
+
+		client, _ := github.NewClient(upstream.URL, "gh-token", time.Second)
+		if err := client.PostPRReviewForTask(context.Background(), "task-page-2", pr, report); err != nil {
+			t.Fatal(err)
+		}
+		if commentPages != 2 || postCount != 0 {
+			t.Fatalf("expected page 2 marker dedup: pages=%d posts=%d", commentPages, postCount)
+		}
+	})
+
+	t.Run("422_fallback_rechecks_head_and_skips_stale_issue_comment", func(t *testing.T) {
+		headChecks := 0
+		fallbackPosts := 0
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch r.Method + " " + r.URL.Path {
+			case "GET /repos/acme/demo/pulls/7":
+				headChecks++
+				sha := pr.HeadSHA
+				if headChecks >= 2 {
+					sha = strings.Repeat("c", 40) // 行内评论遇 422 前 PR 已推进到新提交
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"head": map[string]string{"sha": sha}})
+			case "GET /repos/acme/demo/pulls/7/reviews", "GET /repos/acme/demo/issues/7/comments":
+				_, _ = io.WriteString(w, "[]")
+			case "POST /repos/acme/demo/pulls/7/reviews":
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				_, _ = io.WriteString(w, `{"message":"commit changed"}`)
+			case "POST /repos/acme/demo/issues/7/comments":
+				fallbackPosts++
+				w.WriteHeader(http.StatusCreated)
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		defer upstream.Close()
+
+		client, _ := github.NewClient(upstream.URL, "gh-token", time.Second)
+		err := client.PostPRReviewForTask(context.Background(), "task-422-stale", pr, report)
+		if !errors.Is(err, model.ErrPRHeadStale) || headChecks != 2 || fallbackPosts != 0 {
+			t.Fatalf("expected ErrPRHeadStale without fallback post: err=%v headChecks=%d fallbackPosts=%d", err, headChecks, fallbackPosts)
+		}
+	})
 }
