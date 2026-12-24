@@ -8,16 +8,62 @@
   <title>Review Desk · AI 代码审查工作台</title>
   <style>
     :root {
-      --ink: #202a35;
-      --muted: #586675;
-      --line: #dbe2e6;
-      --bg: #f2f5f6;
-      --paper: #fff;
-      --teal: #106c61;
-      --mint: #b6efd6;
-      --night: #192936;
-      --mono: "IBM Plex Mono", Consolas, monospace;
-      --sans: Inter, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      --ink: #1d1d1f;
+      --ink-secondary: #3c424d;
+      --muted: #5d6472;
+      --muted-soft: #7b8394;
+
+      --blue: #007aff;
+      --blue-hover: #0066e6;
+      --blue-deep: #0055c4;
+      --blue-soft: rgba(0, 122, 255, 0.11);
+      --indigo: #5856d6;
+      --indigo-soft: rgba(88, 86, 214, 0.11);
+      --cyan: #008bb8;
+      --cyan-soft: rgba(50, 173, 230, 0.14);
+      --green: #1d7a36;
+      --green-dot: #30d158;
+      --green-soft: rgba(52, 199, 89, 0.13);
+      --amber: #9e5800;
+      --amber-dot: #ff9500;
+      --amber-soft: rgba(255, 149, 0, 0.14);
+      --red: #c21e16;
+      --red-dot: #ff3b30;
+      --red-soft: rgba(255, 59, 48, 0.12);
+
+      --canvas: #edf2fb;
+      --glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.62) 58%, rgba(246, 250, 255, 0.72) 100%);
+      --glass-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.58) 100%);
+      --glass-sub: rgba(255, 255, 255, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.86);
+      --line: rgba(15, 23, 42, 0.075);
+      --line-soft: rgba(15, 23, 42, 0.055);
+      --blur: blur(28px) saturate(195%);
+      --blur-strong: blur(36px) saturate(210%);
+
+      --shadow-glass:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.38),
+        0 0 0 1px rgba(15, 23, 42, 0.045),
+        0 18px 40px -14px rgba(18, 42, 88, 0.11),
+        0 3px 10px -2px rgba(18, 42, 88, 0.04);
+      --shadow-glass-hover:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+        0 0 0 1px rgba(0, 122, 255, 0.12),
+        0 22px 44px -16px rgba(18, 52, 118, 0.15),
+        0 4px 12px -2px rgba(18, 42, 88, 0.05);
+      --shadow-nav:
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.4),
+        0 0 0 1px rgba(15, 23, 42, 0.048),
+        0 14px 36px -12px rgba(18, 42, 88, 0.13);
+
+      --night: #141a25;
+      --night-bar: rgba(255, 255, 255, 0.055);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --mono: "SF Mono", ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace;
     }
 
     * {
@@ -26,18 +72,110 @@
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: 1rem;
+      scroll-padding-top: 96px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
 
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background:
+        radial-gradient(1100px 680px at 8% -6%, rgba(168, 212, 255, 0.52), transparent 62%),
+        radial-gradient(950px 620px at 94% 4%, rgba(196, 184, 255, 0.42), transparent 60%),
+        radial-gradient(920px 680px at 78% 88%, rgba(160, 224, 255, 0.36), transparent 62%),
+        radial-gradient(760px 560px at 14% 78%, rgba(176, 236, 214, 0.28), transparent 60%),
+        linear-gradient(180deg, #f3f6fd 0%, #eaf0fa 52%, #f1f5fc 100%);
       color: var(--ink);
-      font: 14px/1.6 var(--sans);
+      font: 14px/1.58 var(--sans);
+      position: relative;
+      overflow-x: clip;
+    }
+
+    /* Ambient floating luminous glass backdrop */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(76px);
+      opacity: 0.72;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 560px;
+      height: 560px;
+      top: -160px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(64, 156, 255, 0.36) 0%, rgba(114, 196, 255, 0.14) 52%, transparent 72%);
+      animation: drift-a 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 520px;
+      height: 520px;
+      top: -110px;
+      right: -120px;
+      background: radial-gradient(circle, rgba(139, 120, 255, 0.30) 0%, rgba(176, 152, 255, 0.12) 52%, transparent 72%);
+      animation: drift-b 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 500px;
+      height: 500px;
+      top: 42%;
+      left: 34%;
+      background: radial-gradient(circle, rgba(84, 206, 255, 0.22) 0%, rgba(128, 224, 255, 0.08) 54%, transparent 74%);
+      animation: drift-c 28s ease-in-out infinite alternate;
+    }
+
+    .orb-4 {
+      width: 480px;
+      height: 480px;
+      bottom: -150px;
+      right: 10%;
+      background: radial-gradient(circle, rgba(96, 214, 174, 0.22) 0%, rgba(120, 194, 255, 0.10) 55%, transparent 74%);
+      animation: drift-a 24s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes drift-a {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(38px, 28px, 0) scale(1.06); }
+    }
+
+    @keyframes drift-b {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-40px, 34px, 0) scale(1.05); }
+    }
+
+    @keyframes drift-c {
+      from { transform: translate3d(-24px, 16px, 0) scale(0.98); }
+      to { transform: translate3d(28px, -24px, 0) scale(1.05); }
     }
 
     [hidden] {
       display: none !important;
+    }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex: none;
+    }
+
+    .ico-lg {
+      width: 28px;
+      height: 28px;
+      display: block;
     }
 
     button,
@@ -58,33 +196,60 @@
     select,
     textarea,
     summary {
-      outline-offset: 3px;
+      outline-offset: 2px;
     }
 
     :focus-visible {
-      outline: 3px solid #218c86;
+      outline: 2.5px solid var(--blue);
     }
 
     button:disabled {
-      opacity: .48;
-      cursor: default;
+      opacity: 0.44;
+      cursor: not-allowed;
+      transform: none !important;
     }
 
     button {
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.66) 100%);
+      backdrop-filter: blur(14px) saturate(160%);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
       color: var(--ink);
-      padding: 6px 11px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 0 0 1px rgba(15, 23, 42, 0.065),
+        0 2px 6px rgba(18, 42, 88, 0.06);
+      transition:
+        background 0.2s var(--ease),
+        border-color 0.2s var(--ease),
+        box-shadow 0.2s var(--ease),
+        transform 0.16s var(--ease),
+        color 0.2s var(--ease);
     }
 
     button:not(:disabled):hover {
-      border-color: #94b3b0;
-      background: #f2f9f6;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 255, 0.86) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 0 0 1px rgba(0, 122, 255, 0.22),
+        0 6px 14px -4px rgba(0, 122, 255, 0.16);
+      color: var(--blue-deep);
+    }
+
+    button:not(:disabled):active {
+      transform: scale(0.97);
     }
 
     a {
-      color: var(--teal);
+      color: var(--blue);
       text-decoration: none;
     }
 
@@ -93,14 +258,31 @@
     }
 
     .wrap {
-      width: min(1450px, 94%);
+      width: min(1440px, 94%);
       margin: auto;
     }
 
+    /* Floating Liquid Glass Navigation Island */
     .mast {
-      background: #142630;
-      color: #fff;
-      border-bottom: 3px solid #8cd4b7;
+      position: sticky;
+      top: 14px;
+      z-index: 40;
+      width: min(1440px, 94%);
+      margin: 14px auto 0;
+      border-radius: 22px;
+      background: var(--glass-strong);
+      backdrop-filter: var(--blur-strong);
+      -webkit-backdrop-filter: var(--blur-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-nav);
+    }
+
+    .mast .wrap {
+      width: 100%;
+      padding: 0 20px;
+      min-height: 62px;
+      justify-content: space-between;
+      gap: 16px;
     }
 
     .mast .wrap,
@@ -120,21 +302,15 @@
       align-items: center;
     }
 
-    .mast .wrap {
-      min-height: 61px;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
     .mast-left {
-      gap: 34px;
+      gap: 24px;
     }
 
     .brand {
-      gap: 9px;
-      color: white;
-      font: 650 19px/1 var(--sans);
-      letter-spacing: -.04em;
+      gap: 10px;
+      color: var(--ink);
+      font: 650 18px/1 var(--sans);
+      letter-spacing: -0.03em;
     }
 
     .brand:hover {
@@ -146,41 +322,68 @@
     .smallmark {
       display: inline-grid;
       place-items: center;
-      font: 700 13px/1 var(--mono);
+      flex: none;
     }
 
     .brandmark {
-      height: 31px;
-      width: 33px;
-      border: 1px solid #90d8b4;
-      border-radius: 8px;
-      background: var(--mint);
-      color: #123e31;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #3ea6ff 0%, #007aff 52%, #5856d6 100%);
+      color: #fff;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        inset 0 -1px 1px rgba(0, 32, 108, 0.25),
+        0 6px 14px -4px rgba(0, 122, 255, 0.48);
     }
 
     .nav {
-      gap: 20px;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.085);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .nav a {
-      color: #d1dadc;
+      color: var(--ink-secondary);
       font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .nav a:hover {
+      text-decoration: none;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
 
     .signals {
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .signal {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: #243640;
-      border: 1px solid #40515b;
-      color: #e1ebea;
-      border-radius: 20px;
-      padding: 3px 10px;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 0 0 1px rgba(15, 23, 42, 0.05),
+        0 2px 6px rgba(15, 23, 42, 0.04);
+      color: var(--ink-secondary);
+      border-radius: 999px;
+      padding: 5px 12px;
       font-size: 12px;
+      font-weight: 550;
+      white-space: nowrap;
+      transition: background 0.25s var(--ease), color 0.25s var(--ease);
     }
 
     .signal::before,
@@ -189,28 +392,42 @@
       border-radius: 50%;
       width: 7px;
       height: 7px;
-      background: #92a1ad;
+      background: #9aa3b2;
       flex: none;
     }
 
+    .signal.ok {
+      background: rgba(52, 199, 89, 0.13);
+      border-color: rgba(52, 199, 89, 0.28);
+      color: var(--green);
+    }
+
     .signal.ok::before {
-      background: #88dfaf;
+      background: var(--green-dot);
+      box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.22);
+    }
+
+    .signal.no {
+      background: rgba(255, 59, 48, 0.11);
+      border-color: rgba(255, 59, 48, 0.26);
+      color: var(--red);
     }
 
     .signal.no::before {
-      background: #ff908d;
+      background: var(--red-dot);
+      box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.2);
     }
 
     main {
-      padding: 25px 0 40px;
+      padding: 24px 0 56px;
     }
 
     .page-title {
       display: flex;
       justify-content: space-between;
-      align-items: end;
-      gap: 14px;
-      margin: 0 0 19px;
+      align-items: center;
+      gap: 16px;
+      margin: 2px 0 22px;
     }
 
     h1,
@@ -221,18 +438,25 @@
     }
 
     h1 {
-      font-size: clamp(25px, 2.4vw, 36px);
-      letter-spacing: -.04em;
-      line-height: 1.26;
+      font-size: clamp(26px, 2.4vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.22;
+      color: var(--ink);
     }
 
     h2 {
-      font-size: 18px;
-      letter-spacing: -.025em;
+      font-size: 16.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--ink);
     }
 
     h3 {
-      font-size: 14px;
+      font-size: 13.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink);
     }
 
     .head-actions,
@@ -240,6 +464,16 @@
     .toolbox {
       gap: 9px;
       flex-wrap: wrap;
+    }
+
+    .sync {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(15, 23, 42, 0.04);
     }
 
     .small,
@@ -270,29 +504,75 @@
       background: transparent;
     }
 
+    /* Collapsible Auth Glass Bar */
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 18px;
+      padding: 13px 18px;
+      border-radius: 18px;
+      background: var(--glass-strong);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+    }
+
+    .auth-bar label {
+      font-weight: 550;
+      color: var(--ink-secondary);
+    }
+
+    .auth-bar input {
+      flex: 1 1 260px;
+      min-width: 190px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    /* Hero KPI Glass Cards */
     .metric-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 22px;
+      gap: 14px;
+      margin-bottom: 18px;
     }
 
     .metric,
     .panel {
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: var(--paper);
-      box-shadow: 0 2px 4px #182a3910;
+      border-radius: 24px;
+      background: var(--glass-bg);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
     }
 
     .metric {
-      padding: 14px 17px 12px;
+      padding: 17px 18px 15px;
       min-width: 0;
+      position: relative;
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
+    }
+
+    .metric:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-glass-hover);
+      border-color: rgba(255, 255, 255, 0.95);
     }
 
     .metric.featured {
-      background: #dff3e9;
-      border-color: #b6d9c7;
+      background:
+        radial-gradient(240px 150px at 94% 6%, rgba(56, 152, 255, 0.17), transparent 72%),
+        linear-gradient(150deg, rgba(226, 241, 255, 0.86) 0%, rgba(242, 248, 255, 0.72) 55%, rgba(235, 238, 255, 0.78) 100%);
+      border-color: rgba(255, 255, 255, 0.94);
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(0, 122, 255, 0.08),
+        0 0 0 1px rgba(0, 122, 255, 0.15),
+        0 18px 38px -14px rgba(0, 102, 230, 0.19);
     }
 
     .card-top,
@@ -303,50 +583,93 @@
     }
 
     .card-top {
+      font-size: 13px;
       font-weight: 600;
-      color: #42525d;
+      color: var(--ink-secondary);
     }
 
-    .card-icon,
-    .smallmark {
-      width: 25px;
-      height: 25px;
-      color: #356b60;
-      background: #e8f3ee;
-      border-radius: 6px;
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(0, 122, 255, 0.08);
+    }
+
+    .metric:nth-child(2) .card-icon {
+      background: var(--green-soft);
+      color: var(--green);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(52, 199, 89, 0.08);
+    }
+
+    .metric:nth-child(3) .card-icon {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(88, 86, 214, 0.08);
+    }
+
+    .metric:nth-child(4) .card-icon {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(50, 173, 230, 0.08);
     }
 
     .featured .card-icon {
-      background: #c7e6d7;
+      background: linear-gradient(145deg, rgba(46, 152, 255, 0.22), rgba(0, 122, 255, 0.14));
+      color: var(--blue);
     }
 
     .stat {
       display: block;
-      font: 650 clamp(25px, 2.4vw, 35px)/1.3 var(--sans);
-      letter-spacing: -.055em;
-      margin: 6px 0 3px;
+      font: 700 clamp(26px, 2.3vw, 35px)/1.22 var(--sans);
+      letter-spacing: -0.045em;
+      color: var(--ink);
+      margin: 10px 0 6px;
       overflow-wrap: anywhere;
     }
 
     .metric .small {
       display: block;
+      font-size: 11.5px;
       line-height: 1.5;
+      color: var(--muted);
+      text-wrap: pretty;
     }
 
+    #m-coverage:not(:empty) {
+      margin-top: 2px;
+      color: var(--muted-soft);
+    }
+
+    /* Status Alert Notes */
     .note {
-      color: #8c412e;
+      color: var(--red);
       font-size: 13px;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
 
     .note:not(:empty) {
-      margin: 7px 0;
+      margin: 0 0 16px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(255, 59, 48, 0.09);
+      border: 1px solid rgba(255, 59, 48, 0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
+    .summary .note:not(:empty) {
+      margin: 4px 0 0;
+    }
+
+    /* Workspace Split Columns */
     .columns {
       display: grid;
-      grid-template-columns: minmax(280px, .85fr) minmax(0, 1.3fr);
-      gap: 16px;
+      grid-template-columns: minmax(310px, 0.78fr) minmax(0, 1.38fr);
+      gap: 18px;
       align-items: start;
     }
 
@@ -356,314 +679,489 @@
     }
 
     .panel-head {
-      padding: 15px 18px;
-      border-bottom: 1px solid var(--line);
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.34);
+      flex-wrap: wrap;
+      row-gap: 10px;
     }
 
     .panel-head h2 {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
     }
 
     .smallmark {
-      background: #e7f2ee;
-      color: var(--teal);
-      width: 29px;
-      height: 29px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(0, 122, 255, 0.14), rgba(88, 86, 214, 0.11));
+      color: var(--blue);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(0, 122, 255, 0.08);
     }
 
     .panel-body {
-      padding: 16px 18px;
+      padding: 20px 22px;
     }
 
+    /* Form Controls */
     .formgrid {
       display: grid;
       grid-template-columns: 1fr 1.35fr;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     label {
       display: block;
       font-weight: 600;
-      font-size: 13px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
     }
 
     label span {
-      font-weight: 400;
-      color: var(--muted);
+      font-weight: 450;
+      color: var(--muted-soft);
     }
 
     input,
     select {
-      background: #fff;
-      border: 1px solid #cdd7dc;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(15, 23, 42, 0.10);
       color: var(--ink);
-      border-radius: 6px;
-      padding: 7px 9px;
-      min-height: 35px;
+      border-radius: 11px;
+      padding: 8px 12px;
+      min-height: 38px;
       max-width: 100%;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03), 0 1px 0 rgba(255, 255, 255, 0.75);
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    select {
+      padding-right: 26px;
+    }
+
+    input:hover,
+    select:hover {
+      background-color: rgba(255, 255, 255, 0.9);
+      border-color: rgba(15, 23, 42, 0.17);
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      background-color: rgba(255, 255, 255, 0.96);
+      border-color: rgba(0, 122, 255, 0.58);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    input::placeholder {
+      color: #969fae;
     }
 
     .formgrid input,
     .formgrid select {
       width: 100%;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .wide {
-      grid-column: 1/-1;
+      grid-column: 1 / -1;
     }
 
+    /* macOS Translucent Dark Code Window */
     .editor {
-      border: 1px solid #253641;
-      border-radius: 9px;
+      color-scheme: dark;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
       overflow: hidden;
-      margin: 5px 0 13px;
-      background: var(--night);
+      margin: 7px 0 12px;
+      background: linear-gradient(180deg, #1b2231 0%, var(--night) 100%);
+      box-shadow:
+        0 14px 30px -12px rgba(10, 18, 36, 0.34),
+        0 0 0 1px rgba(15, 23, 42, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .editor-bar {
-      background: #233743;
-      color: #cad8dc;
+      background: var(--night-bar);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #b4c2d4;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 7px 11px;
-      font: 12px var(--mono);
-      gap: 8px;
+      padding: 9px 14px;
+      font: 500 12px/1 var(--mono);
+      gap: 10px;
+    }
+
+    .editor-bar #editor-label {
+      order: 2;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d6e2f2;
+      font-size: 11px;
+      letter-spacing: 0.01em;
     }
 
     .lights {
-      color: #a9ccb9;
-      letter-spacing: 4px;
+      order: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
+
+    .lights i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: block;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+    }
+
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
 
     .editor textarea {
       display: block;
       width: 100%;
-      height: 163px;
+      height: 248px;
       resize: vertical;
-      min-height: 100px;
+      min-height: 140px;
       border: 0;
-      padding: 12px;
-      color: #e3f4ee;
-      background: var(--night);
-      font: 14px/1.65 var(--mono);
+      padding: 14px 16px;
+      color: #eaf1fa;
+      background: transparent;
+      caret-color: #4da3ff;
+      font: 13px/1.68 var(--mono);
       tab-size: 4;
+      white-space: pre;
+      overflow: auto;
     }
 
     .editor textarea::placeholder {
-      color: #a0b5bd;
+      color: #77879c;
     }
 
     .editor textarea:focus-visible {
-      outline-offset: -3px;
+      outline: none;
+      box-shadow: inset 0 0 0 2px rgba(0, 122, 255, 0.45);
     }
 
+    #code-size {
+      justify-content: flex-end;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted-soft);
+      margin-bottom: 4px;
+    }
+
+    /* Primary iOS System Blue Button */
     .primary {
-      background: #146d5d;
-      color: white;
-      border-color: #146d5d;
-      font-weight: 650;
+      background: linear-gradient(180deg, #2190ff 0%, #007aff 100%);
+      color: #fff;
+      border: 1px solid rgba(0, 95, 210, 0.38);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        0 8px 20px -6px rgba(0, 122, 255, 0.52);
     }
 
     .primary:not(:disabled):hover {
-      background: #10594e;
-      border-color: #10594e;
+      background: linear-gradient(180deg, #329aff 0%, #006be6 100%);
+      color: #fff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        0 12px 24px -6px rgba(0, 122, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .primary:not(:disabled):active {
+      transform: scale(0.985);
     }
 
     .submit {
       width: 100%;
-      padding: 9px;
-      margin-top: 7px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      margin-top: 8px;
+      font-size: 14px;
     }
 
     .submit span {
-      margin-left: 8px;
+      margin-left: 2px;
+      font-size: 15px;
     }
 
     .sample {
-      color: var(--teal);
+      color: var(--blue-deep);
+      background: rgba(0, 122, 255, 0.09);
+      border: 1px solid rgba(0, 122, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
       font-size: 12px;
       font-weight: 600;
+      padding: 5px 12px;
+    }
+
+    .sample:not(:disabled):hover {
+      background: rgba(0, 122, 255, 0.16);
+      border-color: rgba(0, 122, 255, 0.32);
+      color: var(--blue-deep);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 10px -4px rgba(0, 122, 255, 0.25);
     }
 
     .form-msg {
-      font-size: 13px;
-      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-top: 10px;
+      line-height: 1.55;
       overflow-wrap: anywhere;
     }
 
+    .form-msg:empty {
+      margin-top: 0;
+    }
+
+    .form-msg button {
+      padding: 4px 11px;
+      font-size: 12px;
+      margin-left: 4px;
+      color: var(--blue-deep);
+      background: rgba(0, 122, 255, 0.1);
+      border-color: rgba(0, 122, 255, 0.24);
+    }
+
+    /* Empty State */
     .empty {
       display: grid;
       place-content: center;
       justify-items: center;
       text-align: center;
-      min-height: 330px;
-      padding: 26px;
-      gap: 9px;
+      min-height: 360px;
+      padding: 32px;
+      gap: 10px;
       color: var(--muted);
-      background: radial-gradient(ellipse at 50% 52%, #eff8f4 0, transparent 64%);
+      background: radial-gradient(ellipse at 50% 44%, rgba(0, 122, 255, 0.085) 0%, rgba(88, 86, 214, 0.04) 36%, transparent 68%);
     }
 
     .empty strong {
       color: var(--ink);
       font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .empty p {
+      max-width: 28ch;
+      font-size: 13px;
+      color: var(--muted);
     }
 
     .empty-icon {
-      width: 76px;
-      height: 62px;
-      margin-bottom: 8px;
+      width: 78px;
+      height: 78px;
+      margin-bottom: 6px;
       display: grid;
-      place-content: center;
-      border-radius: 12px;
-      border: 1px solid #a8c9be;
-      background: #e0f1e8;
-      box-shadow: 5px 5px 0 #c8dfd4;
-      font: 600 23px var(--mono);
-      color: #397764;
+      place-items: center;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(226, 240, 255, 0.72) 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 1),
+        0 14px 28px -10px rgba(0, 122, 255, 0.22),
+        0 0 0 1px rgba(0, 122, 255, 0.1);
+      color: var(--blue);
     }
 
+    /* Status Badges & Glass Pills */
     .badge,
     .tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      border-radius: 20px;
+      gap: 6px;
+      border-radius: 999px;
       font-size: 12px;
+      font-weight: 550;
       white-space: nowrap;
+      border: 1px solid transparent;
     }
 
     .tag {
-      background: #ecf1f3;
-      color: #425562;
-      padding: 2px 9px;
+      background: rgba(118, 118, 128, 0.09);
+      border-color: rgba(255, 255, 255, 0.72);
+      color: var(--ink-secondary);
+      padding: 4px 11px;
     }
 
     .badge {
-      background: #edf1f4;
-      color: #455867;
-      padding: 2px 8px;
+      background: rgba(118, 118, 128, 0.1);
+      border-color: rgba(118, 118, 128, 0.14);
+      color: var(--ink-secondary);
+      padding: 4px 11px;
     }
 
     .badge.completed,
     .badge.succeeded {
-      background: #e0f3e8;
-      color: #246445;
+      background: var(--green-soft);
+      border-color: rgba(52, 199, 89, 0.24);
+      color: var(--green);
     }
 
     .badge.completed::before,
     .badge.succeeded::before {
-      background: #419968;
+      background: var(--green-dot);
+      box-shadow: 0 0 0 2.5px rgba(48, 209, 88, 0.2);
     }
 
     .badge.running,
     .badge.started {
-      background: #e4ecfc;
-      color: #345b9f;
+      background: var(--blue-soft);
+      border-color: rgba(0, 122, 255, 0.24);
+      color: var(--blue-deep);
     }
 
     .badge.running::before,
     .badge.started::before {
-      background: #5a80cd;
+      background: var(--blue);
+      box-shadow: 0 0 0 2.5px rgba(0, 122, 255, 0.22);
     }
 
     .badge.pending {
-      background: #fbefd6;
-      color: #815f1b;
+      background: var(--amber-soft);
+      border-color: rgba(255, 149, 0, 0.25);
+      color: var(--amber);
     }
 
     .badge.pending::before {
-      background: #c3983a;
+      background: var(--amber-dot);
+      box-shadow: 0 0 0 2.5px rgba(255, 149, 0, 0.2);
     }
 
     .badge.failed {
-      background: #fbe6e3;
-      color: #9e4136;
+      background: var(--red-soft);
+      border-color: rgba(255, 59, 48, 0.24);
+      color: var(--red);
     }
 
     .badge.failed::before {
-      background: #c45c50;
+      background: var(--red-dot);
+      box-shadow: 0 0 0 2.5px rgba(255, 59, 48, 0.2);
     }
 
+    /* Task Detail Summary & Stepper */
     .summary {
       display: grid;
-      gap: 9px;
+      gap: 10px;
     }
 
     .task-caption {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
+    }
+
+    #task-title {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--ink);
     }
 
     .task-id {
       font-size: 12px;
       overflow-wrap: anywhere;
+      color: var(--muted-soft);
     }
 
     .flow {
-      display: flex;
+      display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      margin: 5px 0;
+      margin: 4px 0;
       list-style: none;
-      padding: 0;
-      gap: 5px;
+      padding: 8px 14px;
+      gap: 6px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.045);
+      width: fit-content;
+      max-width: 100%;
     }
 
     .flow li {
       display: flex;
       align-items: center;
-      gap: 5px;
-      color: #6b7783;
+      gap: 6px;
+      color: var(--muted-soft);
       font-size: 12px;
+      font-weight: 500;
     }
 
-    .flow li+li:before {
+    .flow li + li::before {
       content: "";
-      height: 1px;
-      width: clamp(12px, 2vw, 34px);
-      background: #bfcbd1;
+      height: 1.5px;
+      width: clamp(16px, 2.2vw, 36px);
+      border-radius: 2px;
+      background: rgba(15, 23, 42, 0.14);
     }
 
     .flow i {
-      width: 8px;
-      height: 8px;
-      border: 1px solid #86949e;
+      width: 9px;
+      height: 9px;
+      border: 1.5px solid #9da6b5;
       border-radius: 50%;
+      background: transparent;
+      flex: none;
+    }
+
+    .flow .passed {
+      color: var(--green);
     }
 
     .flow .passed i {
-      background: #7ab5a1;
-      border-color: #7ab5a1;
+      background: var(--green-dot);
+      border-color: var(--green-dot);
     }
 
     .flow .current {
       color: var(--ink);
-      font-weight: bold;
+      font-weight: 650;
     }
 
     .flow .current i {
-      background: var(--teal);
-      border-color: var(--teal);
+      background: var(--blue);
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
     }
 
     .flow .busy i {
-      animation: pulse 1.3s infinite;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .flow .bad {
+      color: var(--red);
     }
 
     .flow .bad i {
-      background: #b74a40;
-      border-color: #b74a40;
+      background: var(--red-dot);
+      border-color: var(--red-dot);
+      box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.2);
     }
 
     @keyframes pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.22);
+      }
       50% {
-        box-shadow: 0 0 0 4px #10735d20;
+        box-shadow: 0 0 0 6px rgba(0, 122, 255, 0.08);
       }
     }
 
@@ -674,49 +1172,121 @@
     }
 
     .report-text {
-      font-size: 13px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
     }
 
+    .report-text:not(:empty) {
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 0 1px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Iconic iOS Segmented Control */
     .tabs {
-      gap: 6px;
+      display: inline-flex;
+      gap: 3px;
       flex-wrap: wrap;
-      margin: 13px 0;
-      border-bottom: 1px solid var(--line);
+      margin: 16px 0 14px;
+      padding: 3.5px;
+      border-radius: 13px;
+      background: rgba(118, 118, 128, 0.115);
+      border: 1px solid rgba(255, 255, 255, 0.58);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
     }
 
     .tabs button {
-      padding: 7px 10px;
+      padding: 7px 16px;
       border: 0;
-      border-radius: 0;
+      border-radius: 9.5px;
       color: var(--muted);
       background: transparent;
-      border-bottom: 2px solid transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 550;
     }
 
-    .tabs button[aria-pressed=true] {
-      border-color: var(--teal);
-      color: var(--teal);
-      font-weight: 700;
+    .tabs button:not(:disabled):hover {
+      background: rgba(255, 255, 255, 0.45);
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    .tabs button[aria-pressed="true"] {
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--ink);
+      font-weight: 650;
+      box-shadow:
+        0 2px 8px rgba(15, 23, 42, 0.09),
+        0 0.5px 1.5px rgba(15, 23, 42, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
     }
 
     .toolbox {
-      margin-bottom: 7px;
+      margin-bottom: 10px;
     }
 
     .toolbox select {
-      font: 12px var(--sans);
+      font: 500 12.5px var(--sans);
       min-width: 0;
+      min-height: 34px;
+      padding: 5px 24px 5px 11px;
+      border-radius: 10px;
     }
 
+    /* macOS Xcode-Inspired Diff & Codebox */
     .codebox {
-      border-radius: 7px;
-      background: #192936;
-      color: #e2eaf2;
-      max-height: 370px;
+      color-scheme: dark;
+      border-radius: 15px;
+      background: linear-gradient(180deg, #19202e 0%, var(--night) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 12px 26px -10px rgba(10, 18, 36, 0.28),
+        0 0 0 1px rgba(15, 23, 42, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      color: #e6edf7;
+      max-height: 410px;
       overflow: auto;
       overscroll-behavior: contain;
-      font: 12.5px/1.7 var(--mono);
-      padding: 6px 0;
+      font: 12.5px/1.72 var(--mono);
+      padding: 10px 0;
+    }
+
+    .codebox::-webkit-scrollbar,
+    .editor textarea::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+
+    .codebox::-webkit-scrollbar-track,
+    .editor textarea::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .codebox::-webkit-scrollbar-thumb,
+    .editor textarea::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    .codebox::-webkit-scrollbar-thumb:hover,
+    .editor textarea::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    .codebox::-webkit-scrollbar-corner,
+    .editor textarea::-webkit-scrollbar-corner,
+    .editor textarea::-webkit-resizer {
+      background: transparent;
     }
 
     .codeline {
@@ -726,11 +1296,11 @@
     }
 
     .line-no {
-      color: #9eb1bd;
+      color: #6c7c93;
       width: 4em;
       flex: none;
       text-align: right;
-      padding-right: 1em;
+      padding-right: 1.1em;
       user-select: none;
     }
 
@@ -738,64 +1308,70 @@
       white-space: pre;
       font: inherit;
       tab-size: 4;
-      padding-right: 12px;
+      padding-right: 16px;
     }
 
     .codeline.add {
-      background: #213f3c;
+      background: rgba(48, 209, 88, 0.14);
     }
 
     .codeline.del {
-      background: #452e37;
+      background: rgba(255, 69, 58, 0.15);
     }
 
     .codeline.hunk {
-      color: #a7b7d9;
+      color: #8db9ff;
+      background: rgba(0, 122, 255, 0.1);
     }
 
     .codeline.flag {
-      background: #443b37;
+      background: rgba(255, 159, 10, 0.16);
     }
 
     .kw {
-      color: #c5b6ff;
+      color: #cda6ff;
     }
 
     .str {
-      color: #abdfb7;
+      color: #82e39a;
     }
 
     .literal {
-      color: #ffc18d;
+      color: #ffb278;
     }
 
     .comment {
-      color: #a0b4bf;
+      color: #7d8da4;
     }
 
     .issue {
-      margin: 3px 8px 7px 3.4em;
-      padding: 7px 10px;
-      border-left: 3px solid #70a8e8;
-      background: #24394f;
-      color: #e8eff6;
+      margin: 5px 12px 9px 3.6em;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(90, 168, 255, 0.25);
+      border-left: 3.5px solid #5aa8ff;
+      background: rgba(56, 139, 253, 0.15);
+      color: #ebf2fc;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      font: 12px/1.65 var(--sans);
+      font: 12.5px/1.62 var(--sans);
     }
 
     .issue.high {
-      border-color: #f48d81;
-      background: #483337;
+      border-color: rgba(255, 105, 97, 0.28);
+      border-left-color: #ff6961;
+      background: rgba(255, 69, 58, 0.17);
     }
 
     .issue.medium {
-      border-color: #edb474;
-      background: #443b2c;
+      border-color: rgba(255, 179, 64, 0.28);
+      border-left-color: #ffb340;
+      background: rgba(255, 159, 10, 0.16);
     }
 
     .issue b {
-      margin-right: 6px;
+      margin-right: 7px;
+      font-weight: 650;
     }
 
     .pager,
@@ -807,107 +1383,174 @@
     }
 
     .pager {
-      margin-top: 6px;
+      margin-top: 10px;
     }
 
     .subhead {
-      margin: 10px 0 6px;
+      margin: 12px 0 8px;
     }
 
+    /* Accordion Details & Metadata Cards */
     .report-panel details {
-      border-top: 1px solid var(--line);
       margin-top: 12px;
-      padding-top: 8px;
+      padding: 11px 15px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.84);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.045);
     }
 
     summary {
       cursor: pointer;
-      color: var(--teal);
+      color: var(--blue-deep);
       font-size: 13px;
       font-weight: 600;
+      list-style-position: outside;
+    }
+
+    summary:hover {
+      color: var(--blue);
+    }
+
+    #token-info h3 {
+      margin: 18px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #token-info h3:first-child {
+      margin-top: 2px;
     }
 
     .pairs {
       display: grid;
       grid-template-columns: max-content minmax(0, 1fr);
-      gap: 3px 12px;
-      margin: 6px 0;
-      font-size: 12px;
+      gap: 6px 16px;
+      margin: 8px 0;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.84);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 0 0 1px rgba(15, 23, 42, 0.04);
+      font-size: 12.5px;
+    }
+
+    details .pairs {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 6px 0 2px;
     }
 
     .pairs dt {
       color: var(--muted);
+      font-weight: 500;
     }
 
     .pairs dd {
       margin: 0;
+      color: var(--ink);
       overflow-wrap: anywhere;
     }
 
     .skiplist {
       padding-left: 20px;
-      font-size: 12px;
+      margin: 8px 0 2px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
       overflow-wrap: anywhere;
     }
 
+    .skiplist li {
+      margin: 4px 0;
+    }
+
+    /* Token Estimation Progress Bars */
     .barrow {
       display: grid;
-      grid-template-columns: 65px 1fr auto;
+      grid-template-columns: 72px 1fr auto;
       align-items: center;
-      gap: 8px;
-      font: 12px var(--mono);
-      margin: 7px 0;
+      gap: 10px;
+      font: 500 12px var(--mono);
+      color: var(--ink-secondary);
+      margin: 8px 0;
     }
 
     .barrow progress {
       width: 100%;
-      height: 8px;
+      height: 9px;
       border: 0;
-      border-radius: 8px;
+      border-radius: 999px;
       overflow: hidden;
       appearance: none;
-      color: #5a9c89;
-      background: #ebf0f2;
+      -webkit-appearance: none;
+      color: var(--blue);
+      background: rgba(118, 118, 128, 0.14);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
     .barrow progress::-webkit-progress-bar {
-      background: #ebf0f2;
+      background: rgba(118, 118, 128, 0.14);
+      border-radius: 999px;
     }
 
     .barrow progress::-webkit-progress-value {
-      background: var(--bar, #5a9c89);
+      background: var(--bar, var(--blue));
+      border-radius: 999px;
     }
 
     .barrow progress::-moz-progress-bar {
-      background: var(--bar, #5a9c89);
+      background: var(--bar, var(--blue));
+      border-radius: 999px;
     }
 
     .barrow.baseline {
-      --bar: #8e9eae;
+      --bar: linear-gradient(90deg, #8e98ab, #aeb7c7);
     }
 
     .barrow.filtered {
-      --bar: #88b8a5;
+      --bar: linear-gradient(90deg, #32ade6, #5ac8fa);
     }
 
     .barrow.planned {
-      --bar: #217968;
+      --bar: linear-gradient(90deg, #007aff, #5856d6);
     }
 
+    /* Tables & Inset Grouped Scroll Containers */
     .scroll {
       overflow-x: auto;
     }
 
+    .routing-panel .scroll,
+    #ledger {
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.48);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.045);
+    }
+
+    #ledger {
+      margin-top: 14px;
+    }
+
+    #ledger > p.small {
+      padding: 14px 16px;
+    }
+
     .ledger {
-      font-size: 12px;
+      font-size: 12.5px;
     }
 
     .history {
-      margin: 18px 0 0;
+      margin: 20px 0 0;
     }
 
     .history select {
       font-size: 13px;
+      min-height: 34px;
+      padding: 5px 26px 5px 12px;
+      border-radius: 999px;
     }
 
     .history table,
@@ -919,48 +1562,70 @@
 
     th,
     td {
-      padding: 9px 12px;
-      border-bottom: 1px solid #e4e9ec;
-      vertical-align: top;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
     }
 
     th {
       font-size: 12px;
       font-weight: 600;
       color: var(--muted);
-      background: #f7f9fa;
+      background: rgba(244, 247, 254, 0.62);
       white-space: nowrap;
+      letter-spacing: 0.01em;
     }
 
     .history th:first-child,
     .history td:first-child {
-      padding-left: 19px;
+      padding-left: 22px;
+    }
+
+    .history th:last-child,
+    .history td:last-child {
+      padding-right: 22px;
     }
 
     .history td {
       font-size: 13px;
+      vertical-align: middle;
     }
 
     .history tbody tr[data-id] {
       cursor: pointer;
+      transition: background 0.18s var(--ease), box-shadow 0.18s var(--ease);
     }
 
-    .history tr[data-id]:hover,
+    .history tr[data-id]:hover {
+      background: rgba(0, 122, 255, 0.055);
+    }
+
     .history tr.selected {
-      background: #eef8f3;
+      background: rgba(0, 122, 255, 0.105);
+      box-shadow: inset 3.5px 0 0 var(--blue);
     }
 
     .hist-btn {
       padding: 0;
       background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       border: 0;
-      color: #1f665b;
+      border-radius: 4px;
+      box-shadow: none;
+      color: var(--blue-deep);
       text-align: left;
-      font: 600 12px var(--mono);
+      font: 600 12.5px var(--mono);
     }
 
     .hist-btn:not(:disabled):hover {
       background: transparent;
+      box-shadow: none;
+      color: var(--blue);
       text-decoration: underline;
     }
 
@@ -968,80 +1633,131 @@
       display: block;
       color: var(--muted);
       font-size: 12px;
+      margin-top: 2px;
     }
 
     .clip {
-      max-width: 22rem;
+      max-width: 24rem;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
 
     .history-foot {
-      padding: 10px 18px;
+      padding: 13px 22px;
+      border-top: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.3);
       flex-wrap: wrap;
     }
 
     .blank-row {
       text-align: center;
       color: var(--muted);
-      padding: 23px;
+      padding: 30px 18px;
     }
 
     .ledger td,
     .ledger th {
-      padding: 7px 8px;
+      padding: 10px 12px;
       white-space: nowrap;
+    }
+
+    #ledger .ledger {
+      font-size: 12px;
+    }
+
+    #ledger .ledger th {
+      padding: 9px 9px;
+      white-space: normal;
+      line-height: 1.35;
+    }
+
+    #ledger .ledger td {
+      padding: 9px 9px;
+    }
+
+    #ledger .ledger .tier-pill,
+    #ledger .ledger .badge {
+      padding: 2.5px 8px;
+      font-size: 11px;
     }
 
     .ledger td small {
       display: block;
       color: var(--muted);
+      margin-top: 2px;
     }
 
     .ledger caption {
       text-align: left;
-      font-weight: bold;
+      font-weight: 650;
+      font-size: 13px;
       color: var(--ink);
-      margin: 12px 0 4px;
+      padding: 12px 14px 8px;
     }
 
+    /* Model Routing Panel & Nested Glass KPIs */
     .routing-panel {
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .routing-kpis {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
     .rkpi {
-      border: 1px solid #e1e8ec;
-      border-radius: 10px;
-      background: #f8fbfa;
-      padding: 10px 13px;
+      border-radius: 17px;
+      background: var(--glass-sub);
+      border: 1px solid rgba(255, 255, 255, 0.84);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.94),
+        0 0 0 1px rgba(15, 23, 42, 0.042),
+        0 6px 16px -8px rgba(18, 42, 88, 0.07);
+      padding: 13px 15px;
       min-width: 0;
+      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
+    }
+
+    .rkpi .small {
+      display: block;
+      font-size: 11.5px;
+      line-height: 1.48;
+      text-wrap: pretty;
+    }
+
+    .rkpi:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 0 0 1px rgba(0, 122, 255, 0.12),
+        0 10px 22px -10px rgba(18, 42, 88, 0.12);
     }
 
     .rkpi.accent {
-      background: #eaf6f0;
-      border-color: #c5e2d4;
+      background: linear-gradient(148deg, rgba(226, 242, 255, 0.78) 0%, rgba(232, 250, 240, 0.68) 100%);
+      border-color: rgba(255, 255, 255, 0.9);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 0 0 1px rgba(0, 122, 255, 0.13),
+        0 8px 18px -8px rgba(0, 102, 230, 0.12);
     }
 
     .rkpi-label {
       display: block;
       font-size: 12px;
       font-weight: 600;
-      color: #42525d;
+      color: var(--ink-secondary);
     }
 
     .rkpi-val {
       display: block;
-      font: 650 clamp(20px, 1.9vw, 26px)/1.3 var(--sans);
-      letter-spacing: -.04em;
-      margin: 4px 0 2px;
+      font: 700 clamp(21px, 1.9vw, 27px)/1.28 var(--sans);
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      margin: 6px 0 4px;
       font-variant-numeric: tabular-nums;
       overflow-wrap: anywhere;
     }
@@ -1049,73 +1765,92 @@
     .tier-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      border-radius: 20px;
-      padding: 2px 8px;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 4px 11px;
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
+      border: 1px solid transparent;
     }
 
     .tier-pill.cheap {
-      background: #e0f3e8;
-      color: #1f6443;
+      background: var(--green-soft);
+      border-color: rgba(52, 199, 89, 0.24);
+      color: var(--green);
     }
 
     .tier-pill.flagship {
-      background: #e4ecfc;
-      color: #2c4f8f;
+      background: var(--indigo-soft);
+      border-color: rgba(88, 86, 214, 0.24);
+      color: #4240b8;
     }
 
     .tier-pill.escalated {
-      background: #fbefd6;
-      color: #815f1b;
-      margin-left: 4px;
+      background: var(--amber-soft);
+      border-color: rgba(255, 149, 0, 0.26);
+      color: var(--amber);
+      margin-left: 5px;
     }
 
     .sample-group {
       display: flex;
-      gap: 6px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .tier-table th,
     .tier-table td {
-      padding: 8px 10px;
+      padding: 11px 14px;
     }
 
-    @media(min-width:1500px) {
+    @media (min-width: 1500px) {
       .editor textarea {
-        height: 205px;
+        height: 256px;
       }
     }
 
-    @media(max-width:950px) {
-      .wrap {
+    @media (max-width: 980px) {
+      .wrap,
+      .mast {
         width: 95%;
       }
 
       .columns {
-        grid-template-columns: minmax(260px, .85fr) minmax(0, 1.1fr);
+        grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.16fr);
       }
 
       .metric {
-        padding: 12px;
+        padding: 15px 15px 13px;
       }
 
       .panel-head,
       .panel-body {
-        padding: 12px;
+        padding: 15px 16px;
       }
+    }
 
+    @media (max-width: 780px) {
       .head-actions .sync {
         display: none;
       }
     }
 
-    @media(max-width:750px) {
+    @media (max-width: 750px) {
       .wrap {
-        width: 92%;
+        width: 93%;
+      }
+
+      .mast {
+        width: 93%;
+        top: 10px;
+        margin-top: 10px;
+        border-radius: 18px;
+      }
+
+      .mast .wrap {
+        padding: 0 14px;
+        min-height: 54px;
       }
 
       .columns {
@@ -1125,7 +1860,12 @@
       .metric-grid,
       .routing-kpis {
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 10px;
+      }
+
+      .metric,
+      .panel {
+        border-radius: 20px;
       }
 
       .mast-left {
@@ -1138,46 +1878,57 @@
 
       .signal {
         font-size: 11px;
-        padding: 3px 7px;
+        padding: 4px 8px;
       }
 
       .signals {
-        gap: 4px;
+        gap: 5px;
       }
 
       main {
-        padding-top: 17px;
+        padding-top: 18px;
       }
 
       .page-title {
         align-items: center;
+        margin-bottom: 16px;
       }
 
       .empty {
-        min-height: 150px;
+        min-height: 190px;
       }
 
       .editor textarea {
-        height: 147px;
+        height: 156px;
       }
 
       .history table {
         min-width: 610px;
       }
 
+      .history th:first-child,
+      .history td:first-child {
+        padding-left: 16px;
+      }
+
+      .history-foot {
+        padding: 12px 16px;
+      }
+
       .report-panel {
-        scroll-margin: 12px;
+        scroll-margin-top: 84px;
       }
     }
 
-    @media(max-width:400px) {
+    @media (max-width: 420px) {
       .brand {
         font-size: 16px;
       }
 
       .brandmark {
-        width: 27px;
-        height: 27px;
+        width: 29px;
+        height: 29px;
+        border-radius: 8px;
       }
 
       .formgrid {
@@ -1185,34 +1936,46 @@
       }
 
       .signal {
-        padding: 1px 5px;
+        padding: 3px 7px;
       }
 
       .metric {
-        padding: 9px;
+        padding: 13px;
       }
 
       .panel-head h2 {
-        font-size: 16px;
+        font-size: 15.5px;
       }
     }
 
-    @media(prefers-reduced-motion:reduce) {
-
+    @media (prefers-reduced-motion: reduce) {
       *,
-      *::before {
+      *::before,
+      *::after {
         scroll-behavior: auto !important;
         animation: none !important;
+        transition: none !important;
       }
     }
   </style>
 </head>
 
 <body>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="orb orb-4"></span>
+  </div>
   <header class="mast">
     <div class="wrap">
-      <div class="mast-left"><a class="brand" href="#workspace"><span class="brandmark"
-            aria-hidden="true">/›</span>Review Desk</a>
+      <div class="mast-left"><a class="brand" href="#workspace"><span class="brandmark" aria-hidden="true"><svg
+              class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 7 3 12 8 17" />
+              <polyline points="16 7 21 12 16 17" />
+              <line x1="13.5" y1="5" x2="10.5" y2="19" />
+            </svg></span>Review Desk</a>
         <nav class="nav" aria-label="主导航"><a href="#workspace">工作台</a><a href="#routing">模型路由</a><a
             href="#history">历史任务</a></nav>
       </div>
@@ -1223,33 +1986,69 @@
   <main class="wrap" id="workspace">
     <div class="page-title">
       <h1>代码审查工作台</h1>
-      <div class="head-actions"><span class="sync small" id="sync">尚未同步</span><button type="button" id="refresh">↻
-          刷新</button></div>
+      <div class="head-actions"><span class="sync small" id="sync">尚未同步</span><button type="button"
+          id="auth-toggle">鉴权</button><button type="button" id="refresh"><svg class="ico" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>刷新</button></div>
     </div>
+    <form class="auth-bar" id="auth-form" hidden>
+      <label for="admin-token" class="small">管理端 Bearer Token（仅保存在当前标签页会话）</label>
+      <input id="admin-token" type="password" autocomplete="off" placeholder="填入 ADMIN_API_TOKEN">
+      <button type="submit" class="primary">应用</button>
+      <button type="button" id="auth-clear">清除</button>
+      <span class="small" id="auth-msg" role="status"></span>
+    </form>
     <section class="metric-grid" aria-label="全局指标">
       <article class="metric featured">
-        <div class="card-top">审查任务<span class="card-icon" aria-hidden="true">≡</span></div><strong class="stat"
-          id="m-total">—</strong><span class="small" id="m-state">等待任务统计</span>
+        <div class="card-top">审查任务<span class="card-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="4" />
+              <line x1="8" y1="9.5" x2="16" y2="9.5" />
+              <line x1="8" y1="14.5" x2="13.5" y2="14.5" />
+            </svg></span></div><strong class="stat" id="m-total">—</strong><span class="small"
+          id="m-state">等待任务统计</span>
       </article>
       <article class="metric">
-        <div class="card-top">终态成功率<span class="card-icon" aria-hidden="true">✓</span></div><strong class="stat"
-          id="m-success">—</strong><span class="small" id="m-finished">完成 / 全部终态</span>
+        <div class="card-top">终态成功率<span class="card-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="8.5 12.5 11 15 15.8 9.5" />
+            </svg></span></div><strong class="stat" id="m-success">—</strong><span class="small"
+          id="m-finished">完成 / 全部终态</span>
       </article>
       <article class="metric">
-        <div class="card-top">估算输入压缩率<span class="card-icon" aria-hidden="true">↘</span></div><strong class="stat"
-          id="m-ratio">—</strong><span class="small" id="m-plan">基线 → 规划输入</span>
+        <div class="card-top">估算输入压缩率<span class="card-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 14 10 14 10 20" />
+              <polyline points="20 10 14 10 14 4" />
+              <line x1="14" y1="10" x2="21" y2="3" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg></span></div><strong class="stat" id="m-ratio">—</strong><span class="small"
+          id="m-plan">基线 → 规划输入</span>
       </article>
       <article class="metric">
-        <div class="card-top">已知实际 Token<span class="card-icon" aria-hidden="true">Σ</span></div><strong class="stat"
-          id="m-tokens">—</strong><span class="small" id="m-cost">等待调用账本</span><span class="small"
-          id="m-coverage"></span>
+        <div class="card-top">已知实际 Token<span class="card-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" />
+              <polyline points="4 7.5 12 12 20 7.5" />
+              <line x1="12" y1="12" x2="12" y2="21" />
+            </svg></span></div><strong class="stat" id="m-tokens">—</strong><span class="small"
+          id="m-cost">等待调用账本</span><span class="small" id="m-coverage"></span>
       </article>
     </section>
     <p class="note" role="status" id="metrics-note"></p>
     <section class="panel routing-panel" id="routing" aria-label="模型分级路由观测">
       <div class="panel-head">
-        <h2><span class="smallmark" aria-hidden="true">⇄</span>模型分级路由与成本观测</h2><span class="tag"
-          id="r-summary-tag">等待路由调用</span>
+        <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 3 21 7 17 11" />
+              <line x1="3" y1="7" x2="21" y2="7" />
+              <polyline points="7 21 3 17 7 13" />
+              <line x1="21" y1="17" x2="3" y2="17" />
+            </svg></span>模型分级路由与成本观测</h2><span class="tag" id="r-summary-tag">等待路由调用</span>
       </div>
       <div class="panel-body">
         <div class="routing-kpis">
@@ -1296,7 +2095,11 @@
     <div class="columns">
       <section class="panel">
         <div class="panel-head">
-          <h2><span class="smallmark" aria-hidden="true">/&gt;</span>提交审查</h2>
+          <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="8 6 2 12 8 18" />
+                <polyline points="16 6 22 12 16 18" />
+              </svg></span>提交审查</h2>
           <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（普通）</button><button
               class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
         </div>
@@ -1313,7 +2116,8 @@
                 placeholder="例如 main.go" autocomplete="off"></label></div>
           <label for="code">待审查代码</label>
           <div class="editor">
-            <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true">•••</span>
+            <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true"><i
+                  class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></span>
             </div><textarea id="code" required spellcheck="false" autocapitalize="off"
               placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
           </div>
@@ -1324,9 +2128,21 @@
       </section>
       <section class="panel report-panel" id="report" aria-label="任务详情">
         <div class="panel-head">
-          <h2><span class="smallmark" aria-hidden="true">≣</span>审查报告</h2><span class="tag" id="report-badge">待选择</span>
+          <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 3 14 8 19 8" />
+                <line x1="9" y1="13" x2="15" y2="13" />
+                <line x1="9" y1="17" x2="13" y2="17" />
+              </svg></span>审查报告</h2><span class="tag" id="report-badge">待选择</span>
         </div>
-        <div id="empty" class="empty"><span class="empty-icon" aria-hidden="true">{ }</span><strong>等待审查任务</strong>
+        <div id="empty" class="empty"><span class="empty-icon" aria-hidden="true"><svg class="ico-lg"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M8 4H6a2 2 0 0 0-2 2v3.5a2 2 0 0 1-1.2 1.8L2 12l.8.7A2 2 0 0 1 4 14.5V18a2 2 0 0 0 2 2h2" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v3.5a2 2 0 0 0 1.2 1.8L22 12l-.8.7a2 2 0 0 0-1.2 1.8V18a2 2 0 0 1-2 2h-2" />
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+            </svg></span><strong>等待审查任务</strong>
           <p>提交代码，或从历史记录中选择一项。</p>
         </div>
         <div class="panel-body" id="detail" hidden>
@@ -1358,7 +2174,11 @@
     </div>
     <section class="panel history" id="history">
       <div class="panel-head">
-        <h2><span class="smallmark" aria-hidden="true">↺</span>历史任务</h2><label><select id="filter" aria-label="按任务状态筛选">
+        <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </svg></span>历史任务</h2><label><select id="filter" aria-label="按任务状态筛选">
             <option value="">全部状态</option>
             <option value="completed">已完成</option>
             <option value="failed">失败</option>
@@ -1424,16 +2244,32 @@
     let activeFile = '', codePage = 0, lastSnapshot = '', sourceSignature = '';
     let displayedLines = [], issueMap = new Map();
     let lastMetricsTime = '';
+    const AUTH_STORAGE_KEY = 'review_desk_admin_token';
+    let adminToken = '';
+    try { adminToken = sessionStorage.getItem(AUTH_STORAGE_KEY) || ''; } catch { }
+    function syncAuthUI() {
+      const btn = byId('auth-toggle');
+      if (btn) btn.textContent = adminToken ? '鉴权 · 已设置' : '鉴权';
+    }
+    function promptAuth(message) {
+      byId('auth-form').hidden = false;
+      write('auth-msg', message || '管理接口已开启 Bearer 鉴权，请填入 ADMIN_API_TOKEN 后点击应用。');
+    }
 
     async function api(path, options = {}, expected = 200) {
       const timeout = AbortSignal.timeout(8000);
       const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-      const res = await fetch(path, { ...options, signal, cache: 'no-store', credentials: 'same-origin' });
+      const headers = new Headers(options.headers || {});
+      if (adminToken && path !== '/health' && path !== '/ready' && !headers.has('Authorization')) {
+        headers.set('Authorization', 'Bearer ' + adminToken);
+      }
+      const res = await fetch(path, { ...options, headers, signal, cache: 'no-store', credentials: 'same-origin' });
       if (res.status !== expected) {
         const err = new Error('HTTP ' + res.status);
         err.status = res.status;
         // Only the API's stable error code is used for UI decisions.
         try { err.code = (await res.json()).error?.code; } catch { }
+        if (res.status === 401) promptAuth(adminToken ? 'Bearer Token 无效，请核对 ADMIN_API_TOKEN。' : '管理接口已开启 Bearer 鉴权，请填入 ADMIN_API_TOKEN 后点击应用。');
         throw err;
       }
       return res.json();
@@ -1492,8 +2328,8 @@
           lastMetricsTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
           write('sync', '最近同步 ' + lastMetricsTime);
           write('metrics-note', '');
-        } catch {
-          if (version === overviewVersion) write('metrics-note', lastMetricsTime ? '统计暂不可用，当前显示 ' + lastMetricsTime + ' 的数据。' : '暂时无法读取全局指标。');
+        } catch (err) {
+          if (version === overviewVersion) write('metrics-note', err?.status === 401 ? '管理接口需要有效的 Bearer Token，请在上方填写 ADMIN_API_TOKEN。' : (lastMetricsTime ? '统计暂不可用，当前显示 ' + lastMetricsTime + ' 的数据。' : '暂时无法读取全局指标。'));
         }
       };
       await Promise.all([probe('health', '/health', '服务', v => v.status === 'ok'),
@@ -1548,7 +2384,7 @@
         }
         refreshHistory();
       } catch (err) {
-        write('form-msg', err.status === 400 || err.status === 413 || err.status === 422 ? '提交被拒绝，请检查代码和字段长度。' : '未能确认提交结果。请先刷新历史记录，再决定是否重新提交。');
+        write('form-msg', err.status === 401 ? '提交被拒绝（401）：请先在顶部输入有效的管理端 Bearer Token。' : err.status === 400 || err.status === 413 || err.status === 422 ? '提交被拒绝，请检查代码和字段长度。' : '未能确认提交结果。请先刷新历史记录，再决定是否重新提交。');
       } finally { button.disabled = false; }
     });
 
@@ -1573,6 +2409,7 @@
       markSelected();
       if (scroll && matchMedia('(max-width:750px)').matches) byId('report').scrollIntoView({ block: 'start' });
       const signal = taskController.signal;
+      let notifiedTerminal = false;
       async function read() {
         try {
           const task = await api('/reviews/' + encodeURIComponent(id), { signal });
@@ -1581,11 +2418,20 @@
           write('task-note', '');
           if (signature !== lastSnapshot) { paintTask(task); lastSnapshot = signature; }
           if (terminal(task.status)) {
-            refreshHistory(); refreshOverview(); return;
+            if (!notifiedTerminal) {
+              notifiedTerminal = true;
+              refreshHistory(); refreshOverview();
+            }
+            if (task.writeback_status === 'pending') {
+              pollTimer = setTimeout(read, 2000);
+              return;
+            }
+            return;
           }
           pollTimer = setTimeout(read, 500);
         } catch (err) {
           if (version !== taskVersion || signal.aborted) return;
+          if (err.status === 401) { write('task-note', '读取详情需要有效的管理端 Bearer Token。'); return; }
           if (err.status === 404) { write('task-note', '任务不存在。请刷新历史记录。'); return; }
           write('task-note', '读取详情失败，正在重连…');
           pollTimer = setTimeout(read, 1500);
@@ -1623,7 +2469,7 @@
       write('summary', task.error ? task.error.code + ' · ' + task.error.message :
         task.result?.summary || (task.last_error_code ? '上次错误 ' + task.last_error_code + ' · 下次可执行 ' + when(task.next_attempt_at) :
           ({ pending: '任务已入队，等待 Worker 领取。', running: 'Worker 正在执行审查。' }[task.status] || '')));
-      const signature = JSON.stringify([task.code, task.file, task.repo, task.source, task.changes, task.result?.issues, task.language]);
+      const signature = JSON.stringify([task.code, task.file, task.repo, task.source, task.changes, task.result?.issues, task.language, task.writeback_status, task.writeback_attempts, task.writeback_error]);
       if (signature !== sourceSignature) { prepareSource(task); sourceSignature = signature; }
       paintLedger(task);
     }
@@ -1688,9 +2534,13 @@
       sourceBox.replaceChildren();
       const s = task.source;
       if (s) {
+        const wbNames = { pending: '待回写 / 重试中', posted: '已回写到 PR', stale: 'PR 已更新，旧提交已跳过', failed: '回写失败' };
+        const wbLabel = task.writeback_status ? (wbNames[task.writeback_status] || task.writeback_status) +
+          (task.writeback_attempts ? '（尝试 ' + num(task.writeback_attempts) + ' 次' + (task.writeback_error ? ' · ' + task.writeback_error : '') + '）' : '') : null;
         const details = element('details');
         details.append(element('summary', 'GitHub 来源与变更快照'), pairs([
           ['仓库', s.repo], ['事件', [s.event, s.action].filter(Boolean).join(' / ')], ['分支', s.ref], ['PR', s.pr_number || null],
+          ['PR 评论回写', wbLabel],
           ['Base SHA', s.base_sha], ['Head SHA', s.head_sha], ['Delivery ID', s.delivery_id], ['共同祖先', task.changes?.merge_base_sha]
         ]));
         appendSkipped(details, task.changes?.skipped, '获取阶段跳过的文件');
@@ -1768,6 +2618,41 @@
       skipped.forEach(f => list.append(element('li', f.path + ' · ' + f.reason)));
       group.append(list); parent.append(group);
     }
+    function paintAgent(host, metrics, calls) {
+      const traces = calls.filter(c => c.metadata?.agent);
+      if (!metrics && !traces.length) return;
+      host.append(element('h3', 'PR Agent · 工具调用'));
+      if (metrics) {
+        host.append(pairs([
+          ['本次模型轮数', num(metrics.rounds)],
+          ['工具次数 / 上限', num(metrics.tool_calls) + ' / ' + num(metrics.max_tools)],
+          ['累计输入估算 / 输出预留', num(metrics.estimated_prompt_tokens) + ' / ' + num(metrics.reserved_output_tokens)],
+          ['总预算', num(metrics.max_tokens) + ' Token'],
+          ['复用分块', num(metrics.cached_chunks)]
+        ]));
+      }
+      const stops = {completed: '模型完成审查', round_limit: '达到轮数上限', tool_limit: '工具额度用完', budget: '预算限制', error: '调用失败'};
+      const statuses = {ok: '命中', denied: '拒绝', invalid_arguments: '参数无效', not_found: '未找到', too_large: '结果过大',
+        unavailable: '暂不可用', no_go: '无适用 Go 文件', no_snapshot: '缺少提交快照', timeout: '检索超时', tool_limit: '额度已用完'};
+      for (const call of traces) {
+        const trace = call.metadata.agent, rounds = trace.rounds || [], box = element('details');
+        const tierLabel = call.tier ? ' · ' + (tierNames.get(call.tier) || call.tier) : '';
+        const title = '执行 ' + call.attempt + ' · 分块 ' + call.chunk + tierLabel + ' · ' + (call.metadata.model || '—') + ' · ' +
+          rounds.length + ' 轮 · ' + (stops[trace.stop] || trace.stop) + (trace.dropped_context ? ' · 收尾时已移除工具对话' : '');
+        box.append(element('summary', title));
+        const steps = element('ol', null, 'skiplist');
+        for (const round of rounds) {
+          const item = element('li', (round.usage ? num(round.usage.total_tokens) + ' Token' : '用量未知') +
+            ' · 输入估算 ' + num(round.estimated_prompt_tokens));
+          for (const tool of round.tools || []) {
+            const place = tool.path ? ' · ' + tool.path + (tool.line ? (tool.name === 'get_diff' ? ' · patch 第 ' + tool.line + ' 行' : ' L' + tool.line) : '') : '';
+            item.append(element('div', tool.name + ' · ' + (statuses[tool.status] || tool.status) + place + (tool.partial ? ' · 部分索引' : '')));
+          }
+          steps.append(item);
+        }
+        box.append(steps); host.append(box);
+      }
+    }
     function paintLedger(task) {
       const meta = task.result?.metadata, plan = meta?.optimization, calls = task.calls || [];
       const host = byId('token-info');
@@ -1777,6 +2662,7 @@
       host.append(element('h3', '报告用量'), pairs([['提供方', mode], ['模型', meta?.model],
       ['实际输入 / 输出 / 总量', meta?.usage ? [meta.usage.prompt_tokens, meta.usage.completion_tokens, meta.usage.total_tokens].map(num).join(' / ') : provider === 'demo' ? '不适用（usage: null）' : '未知'],
       ['报告估算费用', money(plan?.estimated_cost_usd)]]));
+      paintAgent(host, plan?.agent, calls);
       if (plan) {
         if (plan.routing?.enabled) {
           const rt = plan.routing;
@@ -1787,6 +2673,26 @@
             ['配置模型', '普通: ' + (rt.cheap_model || '—') + ' / 旗舰: ' + (rt.flagship_model || '—')],
             ['命中规则', (rt.reasons || []).join('，') || '—']
           ]));
+        }
+        if (plan.retrieval) {
+          const info = plan.retrieval, refs = info.selected || [];
+          const statuses = {included: '已补充相关代码', no_go: '没有适用的 Go 文件', no_match: '未找到可补充的代码',
+            no_snapshot: '缺少提交快照', budget: '剩余预算不足', timeout: '检索超时', unavailable: '提交读取失败'};
+          const reasons = {definition: '引用定义', caller: '调用方', enclosing: '所在声明', related: '相关声明'};
+          host.append(element('h3', 'Go 仓库上下文'), pairs([
+            ['检索结果', (statuses[info.status] || info.status) + (refs.length || plan.agent ? '' : ' · 仅使用 Diff')],
+            ['提交', info.head_sha || '—'],
+            ['已索引文件', num(info.indexed_files) + (info.partial ? ' · 仅部分文件' : '')],
+            ['已选片段 / 候选', num(refs.length) + ' / ' + num(info.candidates)],
+            ['额外输入估算', num(info.estimated_tokens) + ' Token']
+          ]));
+          if (refs.length) {
+            const list = element('ul', null, 'skiplist');
+            for (const ref of refs) list.append(element('li',
+              '分块 ' + ref.chunk + ' · ' + (reasons[ref.reason] || ref.reason) + ' ' + ref.symbol + ' · ' +
+              ref.path + ' L' + ref.start + '–' + ref.end));
+            host.append(list);
+          }
         }
         host.append(element('h3', '输入 Token 估算'), pairs([['估算器', plan.estimator], ['上下文窗口', num(plan.context_window)],
         ['输出预留 / 安全余量', num(plan.output_limit) + ' / ' + num(plan.safety_margin)],
@@ -1869,9 +2775,11 @@
         write('history-info', '第 ' + (Math.floor(offset / PAGE_SIZE) + 1) + ' 页 · 本页 ' + items.length + ' 条');
         markSelected();
         if (!currentId && items.length && !byId('submit').disabled) selectTask(items[0].id, items[0]);
-      } catch {
+      } catch (err) {
         if (version !== historyVersion) return;
-        hasMore = false; emptyRow('历史记录读取失败，请点击顶部刷新。'); write('history-info', '查询失败');
+        hasMore = false;
+        emptyRow(err?.status === 401 ? '管理接口已开启鉴权，请在顶部输入 Bearer Token 后刷新。' : '历史记录读取失败，请点击顶部刷新。');
+        write('history-info', err?.status === 401 ? '需要鉴权' : '查询失败');
       } finally {
         if (version === historyVersion) { historyLoading = false; paging(); }
       }
@@ -1879,8 +2787,34 @@
     byId('filter').addEventListener('change', () => { offset = 0; refreshHistory(); });
     byId('prev').addEventListener('click', () => { if (!historyLoading) { offset = Math.max(0, offset - PAGE_SIZE); refreshHistory(); } });
     byId('next').addEventListener('click', () => { if (!historyLoading && hasMore) { offset += PAGE_SIZE; refreshHistory(); } });
-    async function refreshAll() { await Promise.all([refreshOverview(), refreshHistory()]); }
+    async function refreshAll() { await Promise.all([refreshOverview(), refreshHistory()]); if (currentId) selectTask(currentId, currentTask); }
     byId('refresh').addEventListener('click', refreshAll);
+    byId('auth-toggle').addEventListener('click', () => {
+      const form = byId('auth-form');
+      form.hidden = !form.hidden;
+      if (!form.hidden) { byId('admin-token').value = adminToken; byId('admin-token').focus(); }
+    });
+    byId('auth-form').addEventListener('submit', event => {
+      event.preventDefault();
+      adminToken = byId('admin-token').value.trim();
+      try {
+        if (adminToken) sessionStorage.setItem(AUTH_STORAGE_KEY, adminToken);
+        else sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch { }
+      syncAuthUI();
+      write('auth-msg', adminToken ? '已应用当前会话 Token。' : '已清除 Token。');
+      byId('auth-form').hidden = true;
+      refreshAll();
+    });
+    byId('auth-clear').addEventListener('click', () => {
+      adminToken = '';
+      byId('admin-token').value = '';
+      try { sessionStorage.removeItem(AUTH_STORAGE_KEY); } catch { }
+      syncAuthUI();
+      write('auth-msg', '已清除 Token。');
+      refreshAll();
+    });
+    syncAuthUI();
     editorInfo();
     refreshAll();
     setInterval(() => { if (!document.hidden) refreshOverview(); }, 10000);

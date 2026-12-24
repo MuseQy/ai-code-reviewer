@@ -42,4 +42,9 @@ func TestDashboardEmbeddedContentPolicy(t *testing.T) {
 			t.Errorf("%s = %q, want %q", directive, directives[directive], want)
 		}
 	}
+	for _, snippet := range []string{"task.writeback_status === 'pending'", "headers.set('Authorization', 'Bearer ' + adminToken)"} {
+		if !strings.Contains(page, snippet) {
+			t.Errorf("embedded UI missing expected logic: %q", snippet)
+		}
+	}
 }
