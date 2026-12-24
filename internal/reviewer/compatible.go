@@ -121,6 +121,19 @@ func (c *CompatibleReviewer) Review(ctx context.Context, input model.ReviewInput
 	if err != nil {
 		return model.ReviewResult{}, err
 	}
+	resp, err := c.complete(ctx, c.request(messages))
+	usage, actualModel = resp.Usage, resp.Model
+	if err != nil {
+		return model.ReviewResult{}, err
+	}
+	choice := resp.Envelope.Choices[0]
+	if choice.FinishReason != "stop" || len(choice.Message.ToolCalls) > 0 {
+		return model.ReviewResult{}, invalidResult("模型生成未正常完成，请检查输出上限和模型能力")
+	}
+	return parseReport(choice.Message.Content, input)
+}
+
+func (c *CompatibleReviewer) request(messages []chatMessage) chatRequest {
 	payload := chatRequest{Model: c.options.Model, Messages: messages, Stream: false, Temperature: c.options.Temperature}
 	if c.options.TokenLimitField == "max_tokens" {
 		payload.MaxTokens = c.options.MaxOutputTokens // 只设置供应商支持的一个字段。
@@ -130,26 +143,39 @@ func (c *CompatibleReviewer) Review(ctx context.Context, input model.ReviewInput
 	if c.options.ResponseFormat == "json_object" {
 		payload.ResponseFormat = &responseFormat{Type: "json_object"} // prompt 模式依赖指令，本地校验仍然开启。
 	}
+	return payload
+}
+
+type completionResult struct {
+	Envelope      chatResponse
+	Model         string
+	ReportedModel string // 仅在供应商响应中显式返回非空 model 字段时有值。
+	Usage         *model.TokenUsage
+}
+
+// complete 只处理一轮供应商协议，普通审查和 Agent 共享传输、重试与用量校验。
+func (c *CompatibleReviewer) complete(ctx context.Context, payload chatRequest) (completionResult, error) {
+	resp := completionResult{Model: c.options.Model}
 	body, err := json.Marshal(payload) // 请求结构体 → 字节；字符串内的 JSON 会被正确转义。
 	if err != nil {
-		return model.ReviewResult{}, fmt.Errorf("encode LLM request: %w", err)
+		return resp, fmt.Errorf("encode LLM request: %w", err)
 	}
 
 	var raw []byte
 	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
-			return model.ReviewResult{}, err
+			return resp, err
 		}
 		request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
 		if err != nil {
-			return model.ReviewResult{}, fmt.Errorf("%w: 无法创建大模型 HTTP 请求", model.ErrUpstream)
+			return resp, fmt.Errorf("%w: 无法创建大模型 HTTP 请求", model.ErrUpstream)
 		}
 		request.Header.Set("Content-Type", "application/json")          // 告诉上游请求体格式。
 		request.Header.Set("Accept", "application/json")                // 声明期望一次性 JSON 响应。
 		request.Header.Set("Authorization", "Bearer "+c.options.APIKey) // Key 不出现在 URL、日志或业务结果中。
 		response, err := c.client.Do(request)
 		if err != nil {
-			return model.ReviewResult{}, transportError(ctx, err) // 统一分类，并去掉可能包含 URL/密钥的原始错误文字。
+			return resp, transportError(ctx, err) // 统一分类，并去掉可能包含 URL/密钥的原始错误文字。
 		}
 		if response.StatusCode != http.StatusOK {
 			retryAfter := response.Header.Get("Retry-After")
@@ -159,54 +185,50 @@ func (c *CompatibleReviewer) Review(ctx context.Context, input model.ReviewInput
 			if attempt < c.options.MaxRetries && isRetryableStatus(statusCode) {
 				delay := retryDelay(c.options.RetryBaseDelay, attempt, retryAfter)
 				if !waitRetry(ctx, delay) {
-					return model.ReviewResult{}, ctx.Err()
+					return resp, ctx.Err()
 				}
 				continue
 			}
 			if statusCode == http.StatusTooManyRequests {
-				return model.ReviewResult{}, model.ErrUpstreamBusy // 上游限流映射为本服务 503。
+				return resp, model.ErrUpstreamBusy // 上游限流映射为本服务 503。
 			}
-			return model.ReviewResult{}, fmt.Errorf("%w: 上游 HTTP %d", model.ErrUpstream, statusCode)
+			return resp, fmt.Errorf("%w: 上游 HTTP %d", model.ErrUpstream, statusCode)
 		}
 		raw, err = io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1)) // 多读 1 字节才能判断是否超限。
 		_ = response.Body.Close()
 		if err != nil {
-			return model.ReviewResult{}, transportError(ctx, err)
+			return resp, transportError(ctx, err)
 		}
 		break
 	}
 	if int64(len(raw)) > maxResponseBytes {
-		return model.ReviewResult{}, invalidResult("上游响应超过 1 MiB")
+		return resp, invalidResult("上游响应超过 1 MiB")
 	}
-	var envelope chatResponse                              // 第一层：供应商的模型名、choices、usage。
-	if err := json.Unmarshal(raw, &envelope); err != nil { // Unmarshal 也拒绝尾随的第二个 JSON 值。
-		return model.ReviewResult{}, invalidResult("上游响应不是有效的 Chat Completions JSON")
+	envelope := &resp.Envelope                            // 第一层：供应商的模型名、choices、usage。
+	if err := json.Unmarshal(raw, envelope); err != nil { // Unmarshal 也拒绝尾随的第二个 JSON 值。
+		return resp, invalidResult("上游响应不是有效的 Chat Completions JSON")
 	}
 	if u := envelope.Usage; u != nil && u.PromptTokens != nil && u.CompletionTokens != nil && u.TotalTokens != nil {
 		if *u.PromptTokens < 0 || *u.CompletionTokens < 0 || *u.TotalTokens < 0 || *u.PromptTokens > maxReportedTokens || *u.CompletionTokens > maxReportedTokens || *u.TotalTokens > maxReportedTokens {
-			return model.ReviewResult{}, invalidResult("上游 Token 用量超出支持的计量范围")
+			return resp, invalidResult("上游 Token 用量超出支持的计量范围")
 		}
-		usage = &model.TokenUsage{
+		resp.Usage = &model.TokenUsage{
 			PromptTokens:     *u.PromptTokens,
 			CompletionTokens: *u.CompletionTokens,
 			TotalTokens:      *u.TotalTokens,
 		} // 原样保留总量，不自行假设供应商的细分计量规则。
 	}
 	if name := strings.TrimSpace(envelope.Model); name != "" {
-		actualModel = name
+		resp.Model = name
+		resp.ReportedModel = name
 	}
 	if len(envelope.Choices) != 1 {
-		return model.ReviewResult{}, invalidResult("上游必须返回一个 choices 项")
+		return resp, invalidResult("上游必须返回一个 choices 项")
 	}
-	choice := envelope.Choices[0] // 检查长度后才能安全访问下标 0。
-	if choice.Message.Refusal != "" || choice.FinishReason != "stop" {
-		return model.ReviewResult{}, invalidResult("模型拒答或生成未正常完成，请检查输出上限和模型能力")
+	if envelope.Choices[0].Message.Refusal != "" {
+		return resp, invalidResult("模型拒答")
 	}
-	result, err = parseReport(choice.Message.Content, input) // 第二层：字符串里的业务审查 JSON。
-	if err != nil {
-		return model.ReviewResult{}, err
-	}
-	return result, nil // Service 随后检查取消状态、保存记录，再由 Handler 写给客户端。
+	return resp, nil
 }
 
 // transportError 不把 err.Error() 直接向外暴露，避免泄露请求地址或内部网络信息。

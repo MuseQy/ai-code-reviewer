@@ -55,6 +55,37 @@ func parseReport(content string, input model.ReviewInput) (model.ReviewResult, e
 	return model.ReviewResult{Summary: *document.Summary, Issues: *document.Issues}, nil // 元信息稍后由适配器补齐。
 }
 
+// stripSingleJSONFence 仅剥离完整包裹单个 JSON 对象的一层 Markdown 代码围栏，
+// 用于省略 response_format 的 Agent 路径。任何围栏外解释文字或多段围栏均保持原样交由 parseReport 拒绝。
+func stripSingleJSONFence(content string) string {
+	trimmed := strings.TrimSpace(content)
+	if !strings.HasPrefix(trimmed, "```") {
+		return content
+	}
+	nl := strings.IndexByte(trimmed, '\n')
+	if nl < 0 {
+		return content
+	}
+	header := strings.TrimSpace(strings.TrimSuffix(trimmed[3:nl], "\r"))
+	if header != "" && !strings.EqualFold(header, "json") {
+		return content
+	}
+	rest := trimmed[nl+1:]
+	var inner string
+	switch {
+	case strings.HasSuffix(rest, "\r\n```"):
+		inner = rest[:len(rest)-5]
+	case strings.HasSuffix(rest, "\n```"):
+		inner = rest[:len(rest)-4]
+	default:
+		return content
+	}
+	if strings.Contains(inner, "```") {
+		return content
+	}
+	return strings.TrimSpace(inner)
+}
+
 // validText 限制文本体积；len 计算字节数，不是中文字符数或 Token 数。
 func validText(value string) bool {
 	return strings.TrimSpace(value) != "" && len(value) <= 4000 && !strings.ContainsRune(value, '\x00') // PostgreSQL text 不支持 U+0000。

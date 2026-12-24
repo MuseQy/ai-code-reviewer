@@ -4,11 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
+	"ai-code-reviewer/internal/agent"
 	"ai-code-reviewer/internal/model"
 	"ai-code-reviewer/internal/repocontext"
 	"golang.org/x/sync/errgroup"
@@ -35,6 +35,7 @@ type RoutingRunnerOptions struct {
 }
 
 type Runner struct {
+	Agent           agent.Options
 	ContextSource   repocontext.Source
 	ContextTokens   int
 	ContextTimeout  time.Duration
@@ -49,6 +50,7 @@ type Runner struct {
 
 // chunkOutcome 保存单个分块的全部执行输出，按分块下标写入预分配切片，避免多协程共享状态竞态。
 type chunkOutcome struct {
+	cached           bool
 	part             model.ReviewResult
 	metas            []model.ReviewMetadata
 	costs            []*string
@@ -125,9 +127,25 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 		plan.Metrics.Routing = decision
 	}
 
+	var g *errgroup.Group
+	runCtx := ctx
+	if r.MaxConcurrency > 1 && len(plan.Inputs) > 1 {
+		g, runCtx = errgroup.WithContext(ctx)
+		g.SetLimit(r.MaxConcurrency)
+		defer func() {
+			if g != nil {
+				_ = g.Wait()
+			}
+		}()
+	}
+
 	var usage model.TokenUsage
-	load := r.contextLoader(ctx, plan.FilteredInput)
-	if err := r.addContext(ctx, &plan, load); err != nil {
+	load := r.contextLoader(runCtx, plan.FilteredInput)
+	if err := r.addContext(runCtx, &plan, load); err != nil {
+		return model.ReviewResult{}, err
+	}
+	session, err := r.newAgent(runCtx, &plan, load, taskID, sink)
+	if err != nil {
 		return model.ReviewResult{}, err
 	}
 	knownUsage := true
@@ -160,13 +178,31 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 	}
 
 	execOne := func(callCtx context.Context, chunkIdx int, chunk model.ReviewInput, chunkSHA string, tier string, target TierTarget, escalatedFrom, escalationReason string) (model.ReviewResult, model.ReviewMetadata, *string, bool, string, error) {
-		if err := callCtx.Err(); err != nil {
-			return model.ReviewResult{}, model.ReviewMetadata{}, nil, false, "", err
-		}
 		outLimit := target.OutputLimit
 		if outLimit <= 0 {
 			outLimit = r.Planner.Options.MaxOutput
 		}
+		// 初始分块沿用 NewSession 按 plan.Metrics.OutputLimit 的预留；升级分块按目标层级实际输出上限重新预留。
+		reservedOut := plan.Metrics.OutputLimit
+		if escalatedFrom != "" {
+			reservedOut = outLimit
+		}
+		if err := callCtx.Err(); err != nil {
+			if session != nil && escalatedFrom == "" {
+				session.Release(plan.Estimates[chunkIdx], reservedOut)
+			}
+			return model.ReviewResult{}, model.ReviewMetadata{}, nil, false, "", err
+		}
+		target.RequestMetadata.PromptVersion = promptFor(target, session)
+		if session != nil && escalatedFrom != "" && !session.Reserve(plan.Estimates[chunkIdx], reservedOut) {
+			return model.ReviewResult{}, model.ReviewMetadata{}, nil, false, "", fmt.Errorf("%w: %w", model.ErrRuntimeTokenBudget, model.ErrTokenBudget)
+		}
+		handedOff := false
+		defer func() {
+			if session != nil && !handedOff {
+				session.Release(plan.Estimates[chunkIdx], reservedOut)
+			}
+		}()
 		record := model.CallRecord{
 			TaskID:           taskID,
 			Attempt:          attempt,
@@ -189,7 +225,20 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 			}
 		}
 		callStart := time.Now()
-		part, callErr := target.Reviewer.Review(callCtx, chunk)
+		var part model.ReviewResult
+		var callErr error
+		if session != nil {
+			if _, ok := target.Reviewer.(agentReviewer); ok {
+				handedOff = true
+			}
+		}
+		part, callErr = reviewChunk(callCtx, target, chunk, session, record.EstimatedPrompt, reservedOut)
+		if trace := part.Metadata.Agent; trace != nil {
+			record.EstimatedPrompt = 0
+			for _, round := range trace.Rounds {
+				record.EstimatedPrompt += round.EstimatedPrompt
+			}
+		}
 		if part.Metadata.Provider == "" {
 			part.Metadata.Provider = target.RequestMetadata.Provider
 		}
@@ -225,6 +274,7 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 		if callErr == nil && !shouldEscalate {
 			cached := part
 			cached.Metadata.Optimization = nil
+			cached.Metadata.Agent = nil // 轨迹保存在同笔 record.Metadata 中。
 			record.CachedResult = &cached
 		}
 
@@ -245,7 +295,7 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 		if err := callCtx.Err(); err != nil {
 			return chunkOutcome{}, err
 		}
-		data, err := json.Marshal(chunk) // 指纹用于核对调用输入；账本不复制源码或密钥。
+		data, err := r.fingerprintInput(chunk, session)
 		if err != nil {
 			return chunkOutcome{}, err
 		}
@@ -272,16 +322,24 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 
 		// 任务重试（attempt > 1）时优先复用同一任务历史已成功的同指纹分块结果，避免前序成功分块重复烧钱。
 		if attempt > 1 && hasCache && taskID != "" {
-			if cached, found, cacheErr := cacheReader.FindSucceededCall(callCtx, taskID, chunkSHA, tier, PolicyVersion, target.RequestMetadata.PromptVersion); cacheErr == nil && found && cached.CachedResult != nil {
+			if cached, found, cacheErr := cacheReader.FindSucceededCall(callCtx, taskID, chunkSHA, tier, PolicyVersion, promptFor(target, session)); cacheErr == nil && found && cached.CachedResult != nil {
+				if session != nil {
+					session.Release(plan.Estimates[i], plan.Metrics.OutputLimit)
+				}
 				return chunkOutcome{
-					part:  *cached.CachedResult,
-					metas: []model.ReviewMetadata{cached.Metadata},
-					costs: []*string{cached.CostUSD},
+					cached: true,
+					part:   *cached.CachedResult,
+					metas:  []model.ReviewMetadata{cached.Metadata},
+					costs:  []*string{cached.CostUSD},
 				}, nil
 			}
 			if routingEnabled && tier == model.ModelTierCheap {
-				if cached, found, cacheErr := cacheReader.FindSucceededCall(callCtx, taskID, chunkSHA, model.ModelTierFlagship, PolicyVersion, r.Routing.Flagship.RequestMetadata.PromptVersion); cacheErr == nil && found && cached.CachedResult != nil {
+				if cached, found, cacheErr := cacheReader.FindSucceededCall(callCtx, taskID, chunkSHA, model.ModelTierFlagship, PolicyVersion, promptFor(r.Routing.Flagship, session)); cacheErr == nil && found && cached.CachedResult != nil {
+					if session != nil {
+						session.Release(plan.Estimates[i], plan.Metrics.OutputLimit)
+					}
 					return chunkOutcome{
+						cached:           true,
 						part:             *cached.CachedResult,
 						metas:            []model.ReviewMetadata{cached.Metadata},
 						costs:            []*string{cached.CostUSD},
@@ -314,13 +372,11 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 	}
 
 	outcomes := make([]chunkOutcome, len(plan.Inputs))
-	if r.MaxConcurrency > 1 && len(plan.Inputs) > 1 {
-		g, gctx := errgroup.WithContext(ctx)
-		g.SetLimit(r.MaxConcurrency)
+	if g != nil {
 		for i, chunk := range plan.Inputs {
 			idx, ch := i, chunk
 			g.Go(func() error {
-				out, err := runChunk(gctx, idx, ch)
+				out, err := runChunk(runCtx, idx, ch)
 				if err != nil {
 					return err
 				}
@@ -328,8 +384,10 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 				return nil
 			})
 		}
-		if err := g.Wait(); err != nil {
-			return model.ReviewResult{}, err
+		waitErr := g.Wait()
+		g = nil
+		if waitErr != nil {
+			return model.ReviewResult{}, waitErr
 		}
 	} else {
 		for i, chunk := range plan.Inputs {
@@ -341,6 +399,15 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 		}
 	}
 
+	if session != nil {
+		metrics := session.Metrics()
+		for _, out := range outcomes {
+			if out.cached {
+				metrics.CachedChunks++
+			}
+		}
+		plan.Metrics.Agent = &metrics
+	}
 	seen := map[model.Issue]bool{} // 只去除完全相同的问题，不能把同一行的不同问题误合并。
 	for _, out := range outcomes {
 		for _, meta := range out.metas {

@@ -44,6 +44,10 @@ func run(logger *log.Logger) error {
 	if err != nil {
 		return err
 	}
+	agentOptions, err := config.LoadAgent(cfg.ReviewMode)
+	if err != nil {
+		return err
+	}
 	if cfg.LLMTimeout >= async.TaskTimeout || gh.Timeout >= async.TaskTimeout {
 		return fmt.Errorf("LLM_TIMEOUT 和 GITHUB_TIMEOUT 必须小于 TASK_TIMEOUT")
 	}
@@ -145,16 +149,24 @@ func run(logger *log.Logger) error {
 		return err
 	}
 	changes.MaxSourceFiles = gh.ContextMaxFiles
-	if gh.ContextTokens > 0 {
+	var commenter worker.PRCommenter
+	if gh.ContextTokens > 0 || agentOptions.Enabled {
 		if gh.ContextTimeout >= async.TaskTimeout {
 			return fmt.Errorf("REPO_CONTEXT_TIMEOUT 必须小于 TASK_TIMEOUT")
 		}
 		runner.ContextSource = changes
 		runner.ContextTokens = gh.ContextTokens
 		runner.ContextTimeout = gh.ContextTimeout
-		logger.Printf("Go repository context enabled, extra tokens=%d timeout=%s", gh.ContextTokens, gh.ContextTimeout)
+		if gh.ContextTokens > 0 {
+			logger.Printf("Go repository context enabled, extra tokens=%d timeout=%s", gh.ContextTokens, gh.ContextTimeout)
+		} else {
+			logger.Printf("Go repository snapshot loader enabled on demand for PR agent, timeout=%s", gh.ContextTimeout)
+		}
 	}
-	var commenter worker.PRCommenter
+	if agentOptions.Enabled {
+		runner.Agent = agentOptions
+		logger.Printf("PR agent enabled, rounds=%d tools=%d tokens=%d", agentOptions.MaxRounds, agentOptions.MaxTools, agentOptions.MaxTokens)
+	}
 	if gh.PostReview {
 		commenter = changes
 	}

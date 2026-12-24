@@ -22,6 +22,7 @@ type RoutingDecision struct {
 
 // Optimization 是一次成功任务的计划摘要；Estimated 字段永远不是供应商账单。
 type Optimization struct {
+	Agent             *AgentMetrics     `json:"agent,omitempty"`
 	Retrieval         *RetrievalMetrics `json:"retrieval,omitempty"`
 	ContextWindow     int               `json:"context_window"`
 	OutputLimit       int               `json:"output_limit"`

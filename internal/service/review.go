@@ -186,6 +186,8 @@ func (s *Service) Ready(ctx context.Context) error { return s.repo.Ping(ctx) } /
 // failureFor 使用固定安全文案，不把提交代码、Key、供应商原始错误保存到公开记录。
 func failureFor(err error) model.Failure {
 	switch {
+	case errors.Is(err, model.ErrRuntimeTokenBudget):
+		return model.Failure{Code: "token_budget", Message: "执行升级或续轮时超出累计 Token 估算预算，已有调用记录见账本"}
 	case errors.Is(err, model.ErrTokenBudget):
 		return model.Failure{Code: "token_budget", Message: "输入超过分块或累计 Token 估算预算，未调用模型"}
 	case errors.Is(err, context.DeadlineExceeded):

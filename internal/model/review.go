@@ -16,15 +16,16 @@ const (
 
 // 各层通过 errors.Is 识别错误类别，不需要用字符串匹配来猜测错误原因。
 var (
-	ErrTokenBudget   = errors.New("token budget exceeded")     // 规划失败，尚未调用模型，不自动重试。
-	ErrStateConflict = errors.New("review state conflict")     // 当前状态不允许该操作。
-	ErrPersistence   = errors.New("review persistence failed") // 数据库操作失败，不代表事务一定未提交。
-	ErrNotFound      = errors.New("review not found")          // 查询的 ID 不存在。
-	ErrInvalidInput  = errors.New("invalid review input")      // 用户输入未满足业务规则。
-	ErrAlreadyExists = errors.New("review already exists")     // 相同 ID 不允许覆盖。
-	ErrUpstream      = errors.New("LLM request failed")        // 大模型网络错误或 HTTP 失败。
-	ErrUpstreamBusy  = errors.New("LLM rate limited")          // 大模型返回 429；不代表本服务已经有限流器。
-	ErrInvalidResult = errors.New("invalid LLM result")        // 输出不是符合约定的完整审查结果。
+	ErrTokenBudget        = errors.New("token budget exceeded")         // 规划失败，尚未调用模型，不自动重试。
+	ErrRuntimeTokenBudget = errors.New("runtime token budget exceeded") // 运行中（如升级复审）超出累计 Token 预算，账本中可能已有调用。
+	ErrStateConflict      = errors.New("review state conflict")         // 当前状态不允许该操作。
+	ErrPersistence        = errors.New("review persistence failed")     // 数据库操作失败，不代表事务一定未提交。
+	ErrNotFound           = errors.New("review not found")              // 查询的 ID 不存在。
+	ErrInvalidInput       = errors.New("invalid review input")          // 用户输入未满足业务规则。
+	ErrAlreadyExists      = errors.New("review already exists")         // 相同 ID 不允许覆盖。
+	ErrUpstream           = errors.New("LLM request failed")            // 大模型网络错误或 HTTP 失败。
+	ErrUpstreamBusy       = errors.New("LLM rate limited")              // 大模型返回 429；不代表本服务已经有限流器。
+	ErrInvalidResult      = errors.New("invalid LLM result")            // 输出不是符合约定的完整审查结果。
 )
 
 // ReviewInput 是业务输入；不携带 HTTP 头、API Key 或数据库连接等细节。
@@ -58,6 +59,7 @@ type TokenUsage struct {
 
 // ReviewMetadata 由本地适配器生成，模型的文本内容不能自行指定这些字段。
 type ReviewMetadata struct {
+	Agent         *AgentTrace   `json:"agent,omitempty"`
 	Optimization  *Optimization `json:"optimization,omitempty"` // 过滤、分块、路由决策与 Token 估算结果。
 	Provider      string        `json:"provider"`               // demo 或 openai-compatible。
 	Model         string        `json:"model"`                  // 响应中的模型名；缺失时用请求配置的模型名。

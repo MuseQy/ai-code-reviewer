@@ -123,6 +123,13 @@ func (r *Runner) addContext(ctx context.Context, p *Plan, load indexLoader) erro
 			if delta < 0 || n > window || delta > limit.MaxTotalPrompt-p.Metrics.PlannedEstimated || delta > r.ContextTokens-m.EstimatedTokens {
 				continue
 			}
+			// 同时开启 PR Agent 时，静态片段不得挤占基础分块在 AGENT_MAX_TOKENS 内的必留额度。
+			if r.Agent.Enabled && p.FilteredInput.Source != nil && p.FilteredInput.Source.Event == "pull_request" {
+				agentLeft := r.Agent.MaxTokens - p.Metrics.ChunkCount*p.Metrics.OutputLimit - p.Metrics.PlannedEstimated
+				if delta > agentLeft {
+					continue
+				}
+			}
 			p.Inputs[i] = proposed
 			p.Estimates[i] = n
 			p.Metrics.PlannedEstimated += delta

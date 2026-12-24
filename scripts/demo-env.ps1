@@ -11,6 +11,7 @@ $env:GITHUB_WEBHOOK_SECRET = 'local-demo-secret-change-before-public'
 $env:GITHUB_ALLOWED_REPOS = 'acme/demo'
 $env:GITHUB_TOKEN = '' # 本地假 GitHub 不需要令牌。
 $env:REVIEW_MODE = 'demo' # 固定样例，无收费模型调用。
+$env:AGENT_ENABLED = 'false'
 $env:DEMO_DELAY = '3s' # 故意慢三秒，方便看见 running。
 $env:TASK_TIMEOUT = '180s'
 $env:TASK_LEASE = '210s' # 大于执行预算 + DB 收尾预算 + 余量。
