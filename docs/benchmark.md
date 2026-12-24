@@ -1,6 +1,6 @@
 # 性能基准、压力测试与 LLM 成本 A/B 评测报告
 
-> 本文档记录 `ai-code-reviewer` 在本地真实环境下的微基准（Go Benchmark）、入站吞吐与并发幂等压测以及真实 LLM 双模型分级路由 A/B 评测数据。所有结果均可通过仓库内命令复现。
+> 以下为历史版本的本地基准与双模型对照记录。当前版本的四组实验和可复算明细见[审查质量评测](quality-eval.md)。
 
 ## 测试环境
 - CPU / OS：AMD Ryzen 9 7945HX with Radeon Graphics / Windows 11 / Go 1.26.2
@@ -45,7 +45,7 @@ go run ./cmd/bench-webhook -mode=idempotency -c 100
 
 ## 3. 真实 LLM 成本治理与分级路由 A/B 评测
 
-复现命令：`go run ./cmd/ab-eval -dry-run=false`  
+历史版本 `fe1d0d8` 的命令为 `go run ./cmd/ab-eval -dry-run=false`。旧版只要在有缺陷的样例报出任一问题即记一次检出，且部分注释提示了答案。下表的 5 / 5 仅表示有报告的样例数，不能作为目标缺陷召回率。当前版本已更换数据集和算法，直接运行该付费命令会默认评测全部 32 个样例与 4 组策略。
 评测模型：`cheap = deepseek-flash`，`flagship = kimi-k3.1-pro`，样本集：`cmd/ab-eval` 内置 8 类典型 PR（含锁文件/生成物噪声、纯单测、除零缺陷、鉴权、并发竞态、SQL DDL、多文件事务）。
 
 ### 3.1 默认策略
@@ -62,11 +62,11 @@ go run ./cmd/bench-webhook -mode=idempotency -c 100
 
 > **评测口径说明**：
 > 1. **统一币种核算**：若跨厂商中存在人民币报价模型，均按固定汇率折算为 USD 并记录于 `PRICE_VERSION`，通过 `math/big.Rat` 精确汇总，避免浮点误差。
-> 2. **跨词表（Tokenizer）差异**：不同厂商词表对同一份 Go Diff 与中文 Prompt 存在约 10%~20% 分词计数差异，因此跨厂商场景下以**统一币种的实际账单总费用降幅**与**埋点缺陷召回率**作为核心决策指标，Token 数变化仅作同样本参考。
+> 2. **跨词表差异**。不同厂商的分词方式不同，Token 数仅作同样本参考。表中费用基于响应里的用量和配置单价估算。
 
 ### 3.2 高危复审策略（开启 -escalate-high=true 级联升级）
 
-复现命令：`go run ./cmd/ab-eval -dry-run=false -escalate-high=true` 
+历史版本 `fe1d0d8` 的命令为 `go run ./cmd/ab-eval -dry-run=false -escalate-high=true`。
 
 | 指标 | 对照组（全旗舰无过滤） | 实验组（过滤 + 分级路由） | 变化 / 说明 |
 | :--- | ---: | ---: | :--- |

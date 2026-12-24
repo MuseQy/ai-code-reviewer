@@ -120,6 +120,8 @@ BeginCall (status='started') → LLM HTTP 请求 → FinishCall (status='succeed
 
 ## 5. 工程化 A/B 基准评测口径
 
+当前 `cmd/ab-eval` 支持最多六组对照（A 全量旗舰 / B 过滤旗舰 / C 过滤分级 / D 过滤分级 + Go AST / E 过滤分级 + PR Agent / F 静态 AST + PR Agent），内置 38 个标注样例（含 6 对单跳跨文件正反例与 3 对双跳多文件正反例）。D 组在路由后给各块补充同一固定提交的 Go 声明，E 组开放只读工具由模型自主多轮查证；所有成本与预算护栏均按请求端点的真实回包用量与配置单价核算。详见[检索预算、样例与评测结果](quality-eval.md)。
+
 如需评估策略在特定代码库上的真实收益，应遵循以下可复现评测标准（配套只读统计 SQL 见 `scripts/token-metrics.sql`）：
 1. **固定变量**：锁定样本集、`base_sha`/`head_sha`、模型实际版本、Prompt 版本与输出上限，以独立 Delivery ID 分别提交对照组与实验组。
 2. **全量账本口径**：基于 `review_calls` 统计每任务所有 Attempt（含失败、重试、升级）的真实 Token 与费用，不得剔除失败样本或把未知记录记为零。
