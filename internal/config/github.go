@@ -11,13 +11,16 @@ import (
 )
 
 type GitHub struct {
-	Secret       string        // Webhook 共享密钥，必填，不提供默认公开密钥。
-	APIURL       string        // 默认连接本地假 GitHub；真实来源通过 GITHUB_API_URL 显式指定。
-	Token        string        // GitHub 读取凭证，与 Webhook Secret、LLM Key 都不同。
-	AllowedRepos []string      // 只接受显式配置的仓库，防止误用其他仓库事件。
-	Timeout      time.Duration // 单次 GitHub HTTP 调用预算。
-	Addr         string        // 专用 Webhook 监听地址；不开放历史/源码查询接口。
-	PostReview   bool          // 是否将完成的 PR 审查报告回写为 GitHub PR Review Comments。
+	Secret          string        // Webhook 共享密钥，必填，不提供默认公开密钥。
+	APIURL          string        // 默认连接本地假 GitHub；真实来源通过 GITHUB_API_URL 显式指定。
+	Token           string        // GitHub 读取凭证，与 Webhook Secret、LLM Key 都不同。
+	AllowedRepos    []string      // 只接受显式配置的仓库，防止误用其他仓库事件。
+	Timeout         time.Duration // 单次 GitHub HTTP 调用预算。
+	Addr            string        // 专用 Webhook 监听地址；不开放历史/源码查询接口。
+	PostReview      bool          // 是否将完成的 PR 审查报告回写为 GitHub PR Review Comments。
+	ContextTokens   int           // 0 关闭仓库检索。
+	ContextTimeout  time.Duration
+	ContextMaxFiles int // 单次固定提交预加载 Go 文件上限（1..64，默认 48）。
 }
 
 // LoadGitHub 与 LoadDatabase 分开，所以建表不需要先准备 GitHub 凭证。
@@ -51,6 +54,18 @@ func LoadGitHubClient() (GitHub, error) {
 	cfg.PostReview, err = strconv.ParseBool(envOr("GITHUB_POST_REVIEW_ENABLED", "false"))
 	if err != nil {
 		return cfg, fmt.Errorf("GITHUB_POST_REVIEW_ENABLED 必须为 true/false")
+	}
+	cfg.ContextTokens, err = strconv.Atoi(envOr("REPO_CONTEXT_TOKENS", "0"))
+	if err != nil || cfg.ContextTokens < 0 || cfg.ContextTokens > 32000 {
+		return cfg, fmt.Errorf("REPO_CONTEXT_TOKENS 必须为 0..32000")
+	}
+	cfg.ContextTimeout, err = durationEnv("REPO_CONTEXT_TIMEOUT", "8s")
+	if err != nil {
+		return cfg, err
+	}
+	cfg.ContextMaxFiles, err = strconv.Atoi(envOr("REPO_CONTEXT_MAX_FILES", "48"))
+	if err != nil || cfg.ContextMaxFiles < 1 || cfg.ContextMaxFiles > 64 {
+		return cfg, fmt.Errorf("REPO_CONTEXT_MAX_FILES 必须为 1..64")
 	}
 	return cfg, nil
 }

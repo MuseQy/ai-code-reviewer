@@ -25,9 +25,10 @@ const maxDrainBytes = 8 * 1024      // 非 200 响应体排空上限，确保 Ke
 const APIVersion = "2026-03-10"     // 显式版本，避免跟随隐式默认；升级时复跑协议测试。
 
 type Client struct {
-	baseURL string       // 仅来自启动配置，不能来自 Webhook 的 compare_url/diff_url。
-	token   string       // 只发到配置根地址的 Authorization；公开仓库可不提供。
-	http    *http.Client // 复用连接池；拒绝重定向防止转发凭证。
+	baseURL        string       // 仅来自启动配置，不能来自 Webhook 的 compare_url/diff_url。
+	token          string       // 只发到配置根地址的 Authorization；公开仓库可不提供。
+	http           *http.Client // 复用连接池；拒绝重定向防止转发凭证。
+	MaxSourceFiles int          // 单次固定提交预加载 Go 文件上限；<=0 时默认 48，最大 64。
 }
 
 func NewClient(baseURL, token string, timeout time.Duration) (*Client, error) {
@@ -138,9 +139,23 @@ func (c *Client) compare(ctx context.Context, repo, base, head string) (compareR
 	var result compareResponse
 	// 路径各部分先经过 Validate；不使用任何 payload URL。per_page=1 减少无用的提交列表。
 	endpoint := c.baseURL + "/repos/" + repo + "/compare/" + base + "..." + head + "?per_page=1&page=1"
+	if err := c.getJSON(ctx, endpoint, &result); err != nil {
+		return result, err
+	}
+	if result.Files == nil || result.Base.SHA != base {
+		return result, model.ErrGitHub
+	}
+	probe := model.GitHubSource{DeliveryID: "check", Event: "push", Repo: repo, Ref: "refs/heads/check", BaseSHA: result.MergeBase.SHA, HeadSHA: head}
+	if probe.Validate() != nil {
+		return result, model.ErrGitHub
+	} // 不允许上游提供任意路径作为下一次 compare 起点。
+	return result, nil
+}
+
+func (c *Client) getJSON(ctx context.Context, endpoint string, dest any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return result, model.ErrGitHub
+		return model.ErrGitHub
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", APIVersion)
@@ -150,32 +165,28 @@ func (c *Client) compare(ctx context.Context, repo, base, head string) (compareR
 	}
 	response, err := c.http.Do(req)
 	if err != nil {
-		return result, githubTransportError(ctx, err)
+		return githubTransportError(ctx, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode == 429 || (response.StatusCode == 403 && (response.Header.Get("X-RateLimit-Remaining") == "0" || response.Header.Get("Retry-After") != "")) {
 		drainBody(response.Body)
-		return result, model.ErrGitHubBusy
+		return model.ErrGitHubBusy
 	}
 	if response.StatusCode != http.StatusOK {
 		drainBody(response.Body)
-		return result, fmt.Errorf("%w: 上游 HTTP %d", model.ErrGitHub, response.StatusCode)
+		return fmt.Errorf("%w: 上游 HTTP %d", model.ErrGitHub, response.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxAPIBytes+1))
 	if err != nil {
-		return result, githubTransportError(ctx, err)
+		return githubTransportError(ctx, err)
 	}
 	if len(raw) > maxAPIBytes {
-		return result, model.ErrDiffLimit
+		return model.ErrDiffLimit
 	}
-	if !utf8.Valid(raw) || json.Unmarshal(raw, &result) != nil || result.Files == nil || result.Base.SHA != base {
-		return result, model.ErrGitHub
+	if !utf8.Valid(raw) || json.Unmarshal(raw, dest) != nil {
+		return model.ErrGitHub
 	}
-	probe := model.GitHubSource{DeliveryID: "check", Event: "push", Repo: repo, Ref: "refs/heads/check", BaseSHA: result.MergeBase.SHA, HeadSHA: head}
-	if probe.Validate() != nil {
-		return result, model.ErrGitHub
-	} // 不允许上游提供任意路径作为下一次 compare 起点。
-	return result, nil
+	return nil
 }
 
 func validPath(path string) bool {

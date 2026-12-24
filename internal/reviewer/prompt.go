@@ -10,7 +10,7 @@ import (
 )
 
 // PromptVersion 是实验和未来缓存的一部分；修改 prompt.txt 后应同步提升版本。
-const PromptVersion = "review-v2-diff"
+const PromptVersion = "review-v3-context"
 
 // systemPrompt 在编译时嵌入；运行时不依赖当前工作目录能否找到 prompt.txt。
 // 修改文本后要重新 go run / go build，已经运行的二进制不会热更新。
@@ -26,7 +26,10 @@ var diffPrompt string
 // buildMessages 分开固定指令和用户代码；角色分离能降低混淆，但不是提示注入的绝对防线。
 func buildMessages(input model.ReviewInput) ([]chatMessage, error) {
 	if input.Changes != nil {
-		data, err := json.Marshal(input.Changes) // 文件路径、patch、added_lines 一起发送，避免混淆多文件行号。
+		data, err := json.Marshal(struct {
+			*model.ChangeSet
+			Context []model.CodeSnippet `json:"repository_context,omitempty"`
+		}{input.Changes, input.Context})
 		if err != nil {
 			return nil, fmt.Errorf("encode diff message: %w", err)
 		}

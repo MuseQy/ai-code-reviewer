@@ -144,6 +144,16 @@ func run(logger *log.Logger) error {
 	if err != nil {
 		return err
 	}
+	changes.MaxSourceFiles = gh.ContextMaxFiles
+	if gh.ContextTokens > 0 {
+		if gh.ContextTimeout >= async.TaskTimeout {
+			return fmt.Errorf("REPO_CONTEXT_TIMEOUT 必须小于 TASK_TIMEOUT")
+		}
+		runner.ContextSource = changes
+		runner.ContextTokens = gh.ContextTokens
+		runner.ContextTimeout = gh.ContextTimeout
+		logger.Printf("Go repository context enabled, extra tokens=%d timeout=%s", gh.ContextTokens, gh.ContextTimeout)
+	}
 	var commenter worker.PRCommenter
 	if gh.PostReview {
 		commenter = changes

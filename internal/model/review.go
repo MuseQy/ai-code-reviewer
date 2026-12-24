@@ -29,6 +29,8 @@ var (
 
 // ReviewInput 是业务输入；不携带 HTTP 头、API Key 或数据库连接等细节。
 type ReviewInput struct {
+	// 仅在分块后由 Runner 添加。参与输入指纹，不写回原始变更快照。
+	Context  []CodeSnippet `json:"repository_context,omitempty"`
 	Source   *GitHubSource // nil 表示手动代码；非 nil 表示先按固定 SHA 获取变更。
 	Changes  *ChangeSet    // Process 内获取并保存后传给 Reviewer，HTTP 不能直接指定。
 	Repo     string        // 可选仓库标签，手动入口只是标签，Webhook 来源见 Source。

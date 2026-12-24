@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ai-code-reviewer/internal/model"
+	"ai-code-reviewer/internal/repocontext"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -34,6 +35,9 @@ type RoutingRunnerOptions struct {
 }
 
 type Runner struct {
+	ContextSource   repocontext.Source
+	ContextTokens   int
+	ContextTimeout  time.Duration
 	Planner         Planner
 	Next            Reviewer
 	Pricing         model.Pricing
@@ -122,6 +126,10 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 	}
 
 	var usage model.TokenUsage
+	load := r.contextLoader(ctx, plan.FilteredInput)
+	if err := r.addContext(ctx, &plan, load); err != nil {
+		return model.ReviewResult{}, err
+	}
 	knownUsage := true
 	var callCosts []*string
 	firstMeta := true
