@@ -8,11 +8,12 @@ import (
 )
 
 type evalCase struct {
-	ID           string          `json:"id"`
-	Category     string          `json:"category"`
-	ExpectedTier string          `json:"expected_tier"`
-	HasKnownBug  bool            `json:"has_known_bug"`
-	Changes      model.ChangeSet `json:"changes"`
+	ID           string            `json:"id"`
+	Category     string            `json:"category"`
+	ExpectedTier string            `json:"expected_tier"`
+	Targets      []target          `json:"targets"`
+	Files        map[string]string `json:"snapshot,omitempty"`
+	Changes      model.ChangeSet   `json:"changes"`
 }
 
 func makeHunk(start int, ctxBefore, removed, added, ctxAfter []string) string {
@@ -49,16 +50,16 @@ func makeNoiseLines(n int, prefix string) []string {
 
 func builtinDataset() []evalCase {
 	sha := strings.Repeat("1", 40)
-	return []evalCase{
+	cases := []evalCase{
 		{
-			ID: "pr-01-noisy-util", Category: "简单工具函数 + 大量锁文件噪声", ExpectedTier: model.ModelTierCheap, HasKnownBug: false,
+			ID: "pr-01-noisy-util", Category: "简单工具函数 + 大量锁文件噪声", ExpectedTier: model.ModelTierCheap, Targets: []target{},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
 					{
 						Path: "pkg/strutil/trim.go", Status: "modified",
 						Patch: makeHunk(1,
-							[]string{"package strutil"},
+							[]string{"package strutil", `import "strings"`},
 							[]string{"func CleanName(s string) string { return s }"},
 							[]string{
 								"func CleanName(s string) string {",
@@ -79,7 +80,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-02-unit-test", Category: "纯单元测试（含 sync.Mutex 豁免验证）", ExpectedTier: model.ModelTierCheap, HasKnownBug: false,
+			ID: "pr-02-unit-test", Category: "纯单元测试（含 sync.Mutex 豁免验证）", ExpectedTier: model.ModelTierCheap, Targets: []target{},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -106,7 +107,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-03-simple-bug", Category: "简单计算函数（埋点除零 Bug）", ExpectedTier: model.ModelTierCheap, HasKnownBug: true,
+			ID: "pr-03-simple-bug", Category: "简单计算函数（埋点除零 Bug）", ExpectedTier: model.ModelTierCheap, Targets: []target{{"divide_by_zero", "pkg/metrics/ratio.go", 3, "high", zeroPattern}},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -117,7 +118,6 @@ func builtinDataset() []evalCase {
 							[]string{"func SuccessRate(ok, total int) int { return 0 }"},
 							[]string{
 								"func SuccessRate(ok, total int) int {",
-								"\t// 直接计算百分比，未判断 total == 0",
 								"\treturn (ok * 100) / total",
 								"}",
 							},
@@ -129,7 +129,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-04-generated-pb", Category: "轻量格式化 + pb.go/vendor 噪声", ExpectedTier: model.ModelTierCheap, HasKnownBug: false,
+			ID: "pr-04-generated-pb", Category: "轻量格式化 + pb.go/vendor 噪声", ExpectedTier: model.ModelTierCheap, Targets: []target{},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -154,7 +154,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-05-auth-sensitive", Category: "鉴权敏感路径（埋点弱比较与空 Token 绕过）", ExpectedTier: model.ModelTierFlagship, HasKnownBug: true,
+			ID: "pr-05-auth-sensitive", Category: "鉴权敏感路径（埋点弱比较与空 Token 绕过）", ExpectedTier: model.ModelTierFlagship, Targets: []target{{"empty_admin", "internal/auth/session.go", 4, "high", "(空|empty).*(绕过|通过|放行|管理员|权限|认证|鉴权|授权|true|bypass)|(绕过|通过|放行|管理员|权限|认证|鉴权|授权|true|bypass).*空"}},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -179,7 +179,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-06-concurrency-race", Category: "并发原语命中（埋点 Map 并发写竞态）", ExpectedTier: model.ModelTierFlagship, HasKnownBug: true,
+			ID: "pr-06-concurrency-race", Category: "并发原语命中（埋点 Map 并发写竞态）", ExpectedTier: model.ModelTierFlagship, Targets: []target{{"map_race", "internal/cache/store.go", 16, "high", racePattern}},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -204,7 +204,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-07-sql-migration", Category: "SQL DDL 迁移（埋点锁表/误删列风险）", ExpectedTier: model.ModelTierFlagship, HasKnownBug: true,
+			ID: "pr-07-sql-migration", Category: "SQL DDL 迁移（埋点锁表/误删列风险）", ExpectedTier: model.ModelTierFlagship, Targets: []target{{"missing_default", "migrations/010_cleanup.sql", 1, "medium", "非空|not null|默认值|已有数据|default"}, {"drop_table", "migrations/010_cleanup.sql", 2, "high", "删表|删除|丢失|drop table|数据损失"}},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -223,7 +223,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 		{
-			ID: "pr-08-multi-file-tx", Category: "跨 3 文件事务改动（埋点遗漏 Rollback & 错误吞掉）", ExpectedTier: model.ModelTierFlagship, HasKnownBug: true,
+			ID: "pr-08-multi-file-tx", Category: "跨 3 文件事务改动（埋点遗漏 Rollback & 错误吞掉）", ExpectedTier: model.ModelTierFlagship, Targets: []target{{"exec_error", "internal/order/repo.go", 23, "high", errorPattern}, {"place_error", "internal/order/handler.go", 16, "high", errorPattern}},
 			Changes: model.ChangeSet{
 				MergeBaseSHA: sha,
 				Files: []model.ChangedFile{
@@ -264,4 +264,7 @@ func builtinDataset() []evalCase {
 			},
 		},
 	}
+	cases[2].Files = map[string]string{"pkg/metrics/ratio.go": "package metrics\nfunc SuccessRate(ok, total int) int {\n\treturn (ok * 100) / total\n}\n"}
+	cases[3].Files = map[string]string{"internal/dto/format.go": "package dto\n\n\n\nfunc FormatTitle(prefix, name string) string {\n\tif prefix == \"\" {\n\t\treturn name\n\t}\n\treturn prefix + \": \" + name\n}\n"}
+	return append(cases, extraCases()...)
 }

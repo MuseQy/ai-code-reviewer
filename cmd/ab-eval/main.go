@@ -1,4 +1,4 @@
-// ab-eval 使用与生产完全一致的 tokenreview.Runner，对同一批 PR Diff 执行对照组（无过滤全旗舰）与实验组（过滤+分级路由）A/B 评测。
+// ab-eval 通过生产 Runner 对比全量、过滤、路由、仓库检索四种策略。
 package main
 
 import (
@@ -7,65 +7,18 @@ import (
 	"flag"
 	"fmt"
 	"math/big"
-	"net/url"
 	"os"
-	"sort"
-	"sync"
+	"strings"
 	"time"
 
+	"ai-code-reviewer/internal/agent"
 	"ai-code-reviewer/internal/app"
 	"ai-code-reviewer/internal/config"
 	"ai-code-reviewer/internal/model"
+	"ai-code-reviewer/internal/repocontext"
 	"ai-code-reviewer/internal/reviewer"
 	"ai-code-reviewer/internal/tokenreview"
 )
-
-type evalLedger struct {
-	mu    sync.Mutex
-	calls []model.CallRecord
-}
-
-func (l *evalLedger) BeginCall(_ context.Context, rec model.CallRecord) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.calls = append(l.calls, rec)
-	return nil
-}
-
-func (l *evalLedger) FinishCall(_ context.Context, rec model.CallRecord) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for i := range l.calls {
-		c := l.calls[i]
-		if c.TaskID == rec.TaskID && c.Attempt == rec.Attempt && c.Chunk == rec.Chunk && c.Tier == rec.Tier {
-			l.calls[i] = rec
-			return nil
-		}
-	}
-	l.calls = append(l.calls, rec)
-	return nil
-}
-
-type groupSummary struct {
-	Name              string
-	Cases             int
-	Succeeded         int
-	Failed            int
-	TotalEstPrompt    int
-	TotalPromptTokens int
-	TotalCompTokens   int
-	TotalTokens       int
-	TotalIssues       int
-	BugCasesDetected  int
-	BugCasesTotal     int
-	CheapCalls        int
-	FlagshipCalls     int
-	Escalations       int
-	KnownCostCalls    int
-	TotalCalls        int
-	CostRat           *big.Rat
-	Latencies         []time.Duration
-}
 
 func main() {
 	if err := run(); err != nil {
@@ -75,12 +28,26 @@ func main() {
 }
 
 func run() error {
-	datasetPath := flag.String("dataset", "", "可选自定义评测集 JSON；留空使用内置 8 个代表性 PR 样本")
+	datasetPath := flag.String("dataset", "", "可选自定义评测集 JSON；留空使用内置 32 个 PR 样本")
 	dryRun := flag.Bool("dry-run", true, "离线演练模式（不调真实 LLM，仅验证过滤/分块/路由规则）；真实评测请传 -dry-run=false")
 	contextWin := flag.Int("context", 32768, "上下文预算")
 	maxOutput := flag.Int("max-output", 2048, "最大输出 Token")
 	escalateHigh := flag.Bool("escalate-high", false, "普通模型检出 high 问题时是否自动升级旗舰复审")
+	groups := flag.String("groups", "A,B,C,D", "逗号分隔的实验组（可选 A,B,C,D,E,F）")
+	ids := flag.String("cases", "", "逗号分隔的样例 ID（默认全部）")
+	extra := flag.Int("context-tokens", 1500, "D/F 组每个任务附加的最大估算输入 Token")
+	agentRounds := flag.Int("agent-rounds", 4, "E/F 组每分块最大 Agent 轮数（2..8）")
+	agentTools := flag.Int("agent-tools", 6, "E/F 组每次任务最大工具调用次数（1..32）")
+	agentTokens := flag.Int("agent-tokens", 100000, "E/F 组每次任务估算输入与输出预留上限")
+	out := flag.String("out", "", "增量保存 JSON 明细")
+	replay := flag.String("replay", "", "读取真实评测 JSON，按数据集重新判分，不调用模型")
+	export := flag.String("export-dataset", "", "只导出带标签的数据集 JSON，不发起模型请求")
+	capUSD := flag.String("max-usd", "", "可选美元估算预算，启用时禁止 HTTP 重试，缺少单价则停止")
+	interval := flag.Duration("interval", 0, "真实评测中每两个样例开始时间的最小间隔，例如 22s")
 	flag.Parse()
+	if *extra < 1 || *extra > 32000 {
+		return fmt.Errorf("context-tokens must be 1..32000")
+	}
 
 	cases := builtinDataset()
 	if *datasetPath != "" {
@@ -88,18 +55,70 @@ func run() error {
 		if err != nil {
 			return err
 		}
+		cases = nil
 		if err := json.Unmarshal(raw, &cases); err != nil {
 			return err
 		}
 	}
 
+	if err := validate(cases); err != nil {
+		return err
+	}
+	if *ids != "" {
+		byID := map[string]evalCase{}
+		for _, c := range cases {
+			byID[c.ID] = c
+		}
+		cases = nil
+		for _, id := range strings.Split(*ids, ",") {
+			c, ok := byID[id]
+			if !ok {
+				return fmt.Errorf("unknown or duplicate case %q", id)
+			}
+			cases = append(cases, c)
+			delete(byID, id)
+		}
+	}
+	if *export != "" {
+		return saveJSON(*export, cases)
+	}
+	if *replay != "" {
+		report, err := rescore(*replay, cases)
+		if err != nil {
+			return err
+		}
+		report.print()
+		if *out != "" {
+			return saveJSON(*out, report)
+		}
+		return nil
+	}
+	agentOpts := agent.Options{Enabled: true, MaxRounds: *agentRounds, MaxTools: *agentTools, MaxTokens: *agentTokens}
+	if err := agentOpts.Validate(); err != nil {
+		return err
+	}
+	order := strings.Split(*groups, ",")
+	seen := map[string]bool{}
+	for _, id := range order {
+		if len(id) != 1 || !strings.Contains("ABCDEF", id) || seen[id] {
+			return fmt.Errorf("invalid or duplicate group %q", id)
+		}
+		seen[id] = true
+	}
+	var budget *spendingLimit
+	if *capUSD != "" && !*dryRun {
+		cap, ok := new(big.Rat).SetString(*capUSD)
+		if !ok || cap.Sign() <= 0 {
+			return fmt.Errorf("max-usd must be positive")
+		}
+		budget = &spendingLimit{remaining: cap}
+	}
 	var (
 		cheapTarget    tokenreview.TierTarget
 		flagshipTarget tokenreview.TierTarget
-		cheapHost      = "demo"
-		flagshipHost   = "demo"
-		plannerMaxOut  = *maxOutput
-		policy         = tokenreview.DefaultRoutingPolicy()
+
+		plannerMaxOut = *maxOutput
+		policy        = tokenreview.DefaultRoutingPolicy()
 	)
 	policy.Enabled = true
 	policy.EscalateOnInvalid = true
@@ -107,12 +126,12 @@ func run() error {
 
 	if *dryRun {
 		cheapTarget = tokenreview.TierTarget{
-			Reviewer:        reviewer.NewDemo(),
+			Reviewer:        demoAgentReviewer{next: reviewer.NewDemo()},
 			OutputLimit:     *maxOutput,
 			RequestMetadata: model.ReviewMetadata{Provider: "demo", Model: "demo-cheap-v1", PromptVersion: "not-applicable"},
 		}
 		flagshipTarget = tokenreview.TierTarget{
-			Reviewer:        reviewer.NewDemo(),
+			Reviewer:        demoAgentReviewer{next: reviewer.NewDemo()},
 			OutputLimit:     *maxOutput,
 			RequestMetadata: model.ReviewMetadata{Provider: "demo", Model: "demo-flagship-v1", PromptVersion: "not-applicable"},
 		}
@@ -135,10 +154,13 @@ func run() error {
 		if !rcfg.Enabled {
 			return fmt.Errorf("请设置 LLM_ROUTING_ENABLED=true 并配置 LLM_CHEAP_* 与 LLM_FLAGSHIP_*")
 		}
+		if budget != nil {
+			rcfg.Cheap.MaxRetries = 0
+			rcfg.Flagship.MaxRetries = 0
+		}
 		policy = rcfg.Policy
 		policy.EscalateOnHigh = *escalateHigh
-		cheapHost = safeHost(rcfg.Cheap.BaseURL)
-		flagshipHost = safeHost(rcfg.Flagship.BaseURL)
+
 		if rcfg.Cheap.MaxOutputTokens > plannerMaxOut {
 			plannerMaxOut = rcfg.Cheap.MaxOutputTokens
 		}
@@ -167,187 +189,129 @@ func run() error {
 		}
 	}
 
-	baselineRunner := &tokenreview.Runner{
-		Planner: tokenreview.Planner{
-			Options:       tokenreview.Options{ContextWindow: *contextWin, MaxOutput: plannerMaxOut, SafetyMargin: 512, MaxChunks: 16, MaxTotalPrompt: 200000, Filter: false, Estimator: "char-class-v2"},
-			Estimate:      reviewer.EstimateTokens,
-			EstimatorName: "char-class-v2",
-		},
-		Next:            flagshipTarget.Reviewer,
-		Pricing:         flagshipTarget.Pricing,
-		FinalizeTimeout: 5 * time.Second,
-		RequestMetadata: flagshipTarget.RequestMetadata,
-		MaxConcurrency:  3,
+	opts := tokenreview.Options{ContextWindow: *contextWin, MaxOutput: plannerMaxOut, SafetyMargin: 512, MaxChunks: 16, MaxTotalPrompt: 200000, Estimator: "char-class-v2"}
+	if err := opts.Validate(); err != nil {
+		return err
 	}
-
-	optimizedRunner := &tokenreview.Runner{
-		Planner: tokenreview.Planner{
-			Options:       tokenreview.Options{ContextWindow: *contextWin, MaxOutput: plannerMaxOut, SafetyMargin: 512, MaxChunks: 16, MaxTotalPrompt: 200000, Filter: true, Estimator: "char-class-v2"},
-			Estimate:      reviewer.EstimateTokens,
-			EstimatorName: "char-class-v2",
-		},
-		FinalizeTimeout: 5 * time.Second,
-		MaxConcurrency:  3,
-		Routing: &tokenreview.RoutingRunnerOptions{
-			Policy:   policy,
-			Cheap:    cheapTarget,
-			Flagship: flagshipTarget,
-		},
+	report := experiment{DryRun: *dryRun, Cheap: cheapTarget.RequestMetadata.Model, Flagship: flagshipTarget.RequestMetadata.Model, Prompt: reviewer.PromptVersion, ContextTokens: *extra, MaxOutput: plannerMaxOut, EscalateHigh: policy.EscalateOnHigh, MaxUSD: *capUSD}
+	failed := false
+	var next time.Time
+	for _, id := range order {
+		opts.Filter = id != "A"
+		runner := tokenreview.Runner{
+			Planner: tokenreview.Planner{Options: opts, Estimate: reviewer.EstimateTokens, EstimatorName: opts.Estimator},
+			Next:    flagshipTarget.Reviewer, Pricing: flagshipTarget.Pricing, RequestMetadata: flagshipTarget.RequestMetadata, FinalizeTimeout: 5 * time.Second,
+			MaxConcurrency: 3,
+		}
+		if id == "C" || id == "D" || id == "E" || id == "F" {
+			runner.Routing = &tokenreview.RoutingRunnerOptions{Policy: policy, Cheap: cheapTarget, Flagship: flagshipTarget}
+		}
+		if id == "E" || id == "F" {
+			runner.Agent = agentOpts
+		}
+		report.Groups = append(report.Groups, group{ID: id})
+		g := &report.Groups[len(report.Groups)-1]
+		for _, tc := range cases {
+			if id == "D" || id == "F" {
+				runner.ContextTokens = *extra
+				runner.ContextSource = fixtureSource(tc.Files)
+			} else if id == "E" {
+				runner.ContextTokens = 0
+				runner.ContextSource = fixtureSource(tc.Files)
+			}
+			if !*dryRun && *interval > 0 {
+				time.Sleep(time.Until(next))
+				next = time.Now().Add(*interval)
+			}
+			row := runCase(&runner, tc, *dryRun, budget)
+			if row.Error != "" {
+				failed = true
+			}
+			g.Rows = append(g.Rows, row)
+			g.aggregate(*dryRun)
+			fmt.Fprintf(os.Stderr, "[%s] %s %s %s\n", id, tc.ID, row.Tier, row.Error)
+			if *out != "" {
+				if err := saveJSON(*out, report); err != nil {
+					return err
+				}
+			}
+			if budget != nil && budget.stopped {
+				report.print()
+				return fmt.Errorf("已停止，剩余估算预算不足或价格未知")
+			}
+		}
 	}
-
-	fmt.Printf("Running A/B Eval (dry_run=%v, cases=%d, cheap=%s@%s, flagship=%s@%s, max_output=%d, escalate_high=%v)\n\n",
-		*dryRun, len(cases), cheapTarget.RequestMetadata.Model, cheapHost, flagshipTarget.RequestMetadata.Model, flagshipHost, plannerMaxOut, policy.EscalateOnHigh)
-
-	baseSum := evalGroup("Baseline (No Filter + Flagship Only)", baselineRunner, cases)
-	optSum := evalGroup("Optimized (Tier0 Filter + risk-route-v1)", optimizedRunner, cases)
-
-	printComparisonMarkdown(baseSum, optSum, *dryRun)
+	report.print()
+	if failed {
+		return fmt.Errorf("评测存在失败样例，请检查明细")
+	}
 	return nil
 }
 
-func evalGroup(name string, runner *tokenreview.Runner, cases []evalCase) groupSummary {
-	sum := groupSummary{Name: name, Cases: len(cases), CostRat: new(big.Rat)}
-	fmt.Printf("### %s\n", name)
-	fmt.Printf("| Case ID | Tier (Init->Final) | Est Prompt | Real Tokens | Cost (USD) | Issues | Latency |\n")
-	fmt.Printf("| :--- | :--- | ---: | ---: | ---: | ---: | ---: |\n")
+// 内存快照仅用于评测。Runner 不读取评测进程的工作目录。
+type fixtureSource map[string]string
 
-	for _, tc := range cases {
-		if tc.HasKnownBug {
-			sum.BugCasesTotal++
-		}
-		ledger := &evalLedger{}
-		changesCopy := tc.Changes
-		input := model.ReviewInput{Language: "diff", Changes: &changesCopy}
-		started := time.Now()
-		res, err := runner.ReviewTask(context.Background(), input, tc.ID, 1, ledger)
-		dur := time.Since(started)
-		sum.Latencies = append(sum.Latencies, dur)
-
-		tierDesc := "flagship"
-		estPrompt := 0
-		if res.Metadata.Optimization != nil {
-			estPrompt = res.Metadata.Optimization.PlannedEstimated
-			sum.TotalEstPrompt += estPrompt
-			if rt := res.Metadata.Optimization.Routing; rt != nil {
-				tierDesc = rt.InitialTier + "->" + rt.FinalTier
-			}
-		}
-
-		caseTokens := 0
-		caseCost := new(big.Rat)
-		hasCost := false
-		for _, rec := range ledger.calls {
-			sum.TotalCalls++
-			if rec.Tier == model.ModelTierCheap {
-				sum.CheapCalls++
-			} else {
-				sum.FlagshipCalls++
-			}
-			if rec.Escalated {
-				sum.Escalations++
-			}
-			if rec.Metadata.Usage != nil {
-				sum.TotalPromptTokens += rec.Metadata.Usage.PromptTokens
-				sum.TotalCompTokens += rec.Metadata.Usage.CompletionTokens
-				sum.TotalTokens += rec.Metadata.Usage.TotalTokens
-				caseTokens += rec.Metadata.Usage.TotalTokens
-			}
-			if cStr := resolveCallCost(rec); cStr != nil {
-				if r, ok := new(big.Rat).SetString(*cStr); ok {
-					sum.KnownCostCalls++
-					sum.CostRat.Add(sum.CostRat, r)
-					caseCost.Add(caseCost, r)
-					hasCost = true
-				}
-			}
-		}
-
-		if err != nil {
-			sum.Failed++
-			fmt.Fprintf(os.Stderr, "[%s] case=%s failed: %v\n", name, tc.ID, err)
-			fmt.Printf("| `%s` | ERROR | %d | %d | - | - | %s |\n", tc.ID, estPrompt, caseTokens, dur.Round(time.Millisecond))
-			continue
-		}
-		sum.Succeeded++
-		sum.TotalIssues += len(res.Issues)
-		if tc.HasKnownBug && len(res.Issues) > 0 {
-			sum.BugCasesDetected++
-		}
-		costLabel := "N/A"
-		if hasCost {
-			costLabel = "$" + caseCost.FloatString(6)
-		}
-		fmt.Printf("| `%s` | `%s` | %d | %d | %s | %d | %s |\n",
-			tc.ID, tierDesc, estPrompt, caseTokens, costLabel, len(res.Issues), dur.Round(time.Millisecond))
-	}
-	fmt.Println()
-	return sum
+func (s fixtureSource) LoadGo(context.Context, model.GitHubSource, []string) (repocontext.Snapshot, error) {
+	return repocontext.Snapshot{Files: s}, nil
 }
 
-// resolveCallCost 兼容部分供应商在响应中返回带日期后缀的模型名。
-func resolveCallCost(rec model.CallRecord) *string {
-	if rec.CostUSD != nil {
-		return rec.CostUSD
-	}
-	if rec.Metadata.Usage == nil || rec.Pricing.InputPerMillion == "" {
-		return nil
-	}
-	meta := rec.Metadata
-	meta.Provider = "openai-compatible"
-	meta.Model = rec.Pricing.Model
-	return tokenreview.Cost(rec.Pricing, meta)
+// demoAgentReviewer 仅用于 -dry-run 离线演练 E/F 组的调度与预算路径，不调用真实模型。
+type demoAgentReviewer struct {
+	next tokenreview.Reviewer
 }
 
-func printComparisonMarkdown(base, opt groupSummary, dryRun bool) {
-	estCut := pctReduction(base.TotalEstPrompt, opt.TotalEstPrompt)
-	tokCut := pctReduction(base.TotalTokens, opt.TotalTokens)
-	costCut := "N/A"
-	if base.CostRat.Sign() > 0 && opt.KnownCostCalls == opt.TotalCalls && base.KnownCostCalls == base.TotalCalls {
-		diff := new(big.Rat).Sub(base.CostRat, opt.CostRat)
-		ratio, _ := new(big.Rat).Quo(diff, base.CostRat).Float64()
-		costCut = fmt.Sprintf("%.1f%%", ratio*100)
-	}
-	p50Base, p95Base := latencyPercentiles(base.Latencies)
-	p50Opt, p95Opt := latencyPercentiles(opt.Latencies)
-
-	fmt.Println("## A/B 汇总对比")
-	if dryRun {
-		fmt.Println("> 当前为 `-dry-run` 离线模式，仅验证规划估算输入与路由分流；请传入 `-dry-run=false` 获取真实 Token 与费用数据。")
-	}
-	fmt.Println()
-	fmt.Println("| 指标 | 对照组（全旗舰无过滤） | 实验组（过滤 + 分级路由） | 变化 / 说明 |")
-	fmt.Println("| :--- | ---: | ---: | :--- |")
-	fmt.Printf("| 样本成功数 | %d / %d | %d / %d | - |\n", base.Succeeded, base.Cases, opt.Succeeded, opt.Cases)
-	fmt.Printf("| 规划估算 Prompt（`char-class-v2`） | %d | %d | 削减 **%s** |\n", base.TotalEstPrompt, opt.TotalEstPrompt, estCut)
-	fmt.Printf("| 真实消耗总 Token | %d | %d | 削减 **%s** |\n", base.TotalTokens, opt.TotalTokens, tokCut)
-	fmt.Printf("| 真实估算总费用 (USD) | $%s | $%s | 降本 **%s** |\n", base.CostRat.FloatString(6), opt.CostRat.FloatString(6), costCut)
-	fmt.Printf("| 模型分层调用分布 (cheap / flagship) | %d / %d | %d / %d | 级联升级 %d 次 |\n", base.CheapCalls, base.FlagshipCalls, opt.CheapCalls, opt.FlagshipCalls, opt.Escalations)
-	fmt.Printf("| 埋点缺陷检出覆盖率 | %d / %d | %d / %d | 总检出 Issue: %d vs %d |\n", base.BugCasesDetected, base.BugCasesTotal, opt.BugCasesDetected, opt.BugCasesTotal, base.TotalIssues, opt.TotalIssues)
-	fmt.Printf("| 单任务耗时 P50 / P95 | %s / %s | %s / %s | - |\n", p50Base, p95Base, p50Opt, p95Opt)
+func (d demoAgentReviewer) Review(ctx context.Context, in model.ReviewInput) (model.ReviewResult, error) {
+	return d.next.Review(ctx, in)
 }
 
-func pctReduction(before, after int) string {
-	if before <= 0 {
-		return "N/A"
+func (d demoAgentReviewer) ReviewAgent(ctx context.Context, in model.ReviewInput, s *agent.Session, base, reservedOut int) (model.ReviewResult, error) {
+	s.RecordRound(base, reservedOut)
+	res, err := d.next.Review(ctx, in)
+	res.Metadata.Agent = &model.AgentTrace{
+		Stop:   "completed",
+		Rounds: []model.AgentRound{{EstimatedPrompt: base}},
 	}
-	return fmt.Sprintf("%.1f%%", 100*float64(before-after)/float64(before))
+	return res, err
 }
 
-func latencyPercentiles(in []time.Duration) (string, string) {
-	if len(in) == 0 {
-		return "-", "-"
+func runCase(r *tokenreview.Runner, tc evalCase, dry bool, budget *spendingLimit) row {
+	input := model.ReviewInput{Language: "diff", Changes: &tc.Changes}
+	if r.Agent.Enabled {
+		input.Source = &model.GitHubSource{
+			Repo: "example/sample", Event: "pull_request", Action: "opened", PRNumber: 1,
+			Ref: "feature/eval", DeliveryID: "sample",
+			BaseSHA: strings.Repeat("1", 40), HeadSHA: strings.Repeat("2", 40),
+		}
+	} else if tc.Files != nil {
+		input.Source = &model.GitHubSource{Repo: "example/sample", Event: "push", Ref: "refs/heads/main", DeliveryID: "sample", BaseSHA: strings.Repeat("1", 40), HeadSHA: strings.Repeat("2", 40)}
 	}
-	cp := append([]time.Duration(nil), in...)
-	sort.Slice(cp, func(i, j int) bool { return cp[i] < cp[j] })
-	p50 := cp[(len(cp)-1)*50/100].Round(time.Millisecond).String()
-	p95 := cp[(len(cp)-1)*95/100].Round(time.Millisecond).String()
-	return p50, p95
-}
-
-func safeHost(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil || u.Host == "" {
-		return "unknown"
+	l := &evalLedger{budget: budget}
+	if r.Agent.Enabled {
+		l.agentRounds = r.Agent.MaxRounds
 	}
-	return u.Host
+	start := time.Now()
+	res, err := r.ReviewTask(context.Background(), input, tc.ID, 1, l)
+	v := row{ID: tc.ID, ElapsedUS: time.Since(start).Microseconds(), Tier: "flagship", Calls: l.calls, Labels: tc.Targets}
+	if err != nil {
+		v.Error = err.Error()
+		v.Tier = "ERROR"
+	} else {
+		p := res.Metadata.Optimization
+		v.Estimated = p.PlannedEstimated
+		v.Retrieval = p.Retrieval
+		v.Agent = p.Agent
+		v.Issues = res.Issues
+		if p.Routing != nil {
+			v.Tier = p.Routing.InitialTier + "->" + p.Routing.FinalTier
+		}
+		if p.ChunkCount == 0 {
+			v.Tier = "skipped"
+		}
+	}
+	if !dry {
+		c, hits := score(tc.Targets, v.Issues)
+		v.Counts = &c
+		v.Matches = hits
+	}
+	return v
 }

@@ -1,0 +1,2003 @@
+{
+  "dry_run": false,
+  "cheap": "deepseek-flash",
+  "flagship": "kimi-k3.1-pro",
+  "prompt_version": "review-v3-context",
+  "context_tokens": 1500,
+  "max_output": 4096,
+  "escalate_high": false,
+  "max_estimated_usd": "1",
+  "groups": [
+    {
+      "id": "A",
+      "summary": {
+        "success": 7,
+        "failed": 1,
+        "estimated_prompt": 6361,
+        "snippets": 0,
+        "cheap_calls": 0,
+        "flagship_calls": 8,
+        "escalations": 0,
+        "prior_429_count": 11,
+        "usage": {
+          "prompt_tokens": 7776,
+          "completion_tokens": 8664,
+          "total_tokens": 16440
+        },
+        "estimated_usd": "0.10219200",
+        "mean_usd": "0.01277400",
+        "p50_us": 15811418,
+        "p95_us": 122374190,
+        "quality": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "high_tp": 1,
+          "high_total": 4,
+          "same_file_and_description": 1,
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4,
+          "high_recall": 0.25,
+          "line_accuracy": 1
+        }
+      },
+      "cases": [
+        {
+          "id": "pr-03-simple-bug",
+          "tier": "flagship",
+          "estimated_prompt": 925,
+          "elapsed_us": 30406813,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 621,
+                "completion_tokens": 689,
+                "total_tokens": 1310
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00813200",
+              "latency_ms": 30406,
+              "input_sha256": "7d652a3e2e4ed7086a4d6f0c99628e5a735ad212506593cc024540935e268c75"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 1384,
+              "input_sha256": "7d652a3e2e4ed7086a4d6f0c99628e5a735ad212506593cc024540935e268c75"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "divide_by_zero",
+              "file": "pkg/metrics/ratio.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "除零|除以零|除以\\s*0|零除|divide by zero|division by zero|分母.{0,12}[0零]|total.{0,14}[0零]|除数.{0,14}[0零]"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/metrics/ratio.go",
+              "severity": "high",
+              "line": 3,
+              "message": "当 total 为 0 时（例如服务启动后尚无任何统计样本），新增表达式会直接执行除以 0。Go 的整数除零会触发运行时 panic，可能使调用该指标的请求或进程崩溃。",
+              "suggestion": "在除法前显式判断 total == 0，并按照指标契约返回 0 或错误；若允许负值或其他非法计数，也一并校验。补充 total 为 0 及正常非零场景的单元测试。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-04-generated-pb",
+          "tier": "ERROR",
+          "estimated_prompt": 0,
+          "elapsed_us": 122374190,
+          "error": "invalid LLM result: 模型拒答或生成未正常完成，请检查输出上限和模型能力",
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": {
+                "prompt_tokens": 3571,
+                "completion_tokens": 4096,
+                "total_tokens": 7667
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.04810200",
+              "latency_ms": 122373,
+              "input_sha256": "c9ed9b827b07d3dd154a2d78a5ebb632159289c6a64e84515f41038c37ddd167"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 112,
+              "input_sha256": "c9ed9b827b07d3dd154a2d78a5ebb632159289c6a64e84515f41038c37ddd167"
+            }
+          ],
+          "targets": [],
+          "issues": null,
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-09",
+          "tier": "flagship",
+          "estimated_prompt": 908,
+          "elapsed_us": 21359825,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 589,
+                "total_tokens": 1187
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00708600",
+              "latency_ms": 21359,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 135,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "unit",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "(美元|美分|元|分|单位|金额|dollar|cent).{0,55}(转换|换算|100|少收|不一致|错误|不匹配|缩小|偏小|倍|混淆|差异|不符|错位|mismatch)|(少收|换算|转换|100|不一致|不匹配).{0,55}(元|分|单位|金额|cent)"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-10",
+          "tier": "flagship",
+          "estimated_prompt": 908,
+          "elapsed_us": 13253645,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 425,
+                "total_tokens": 1023
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00544600",
+              "latency_ms": 13253,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 272,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-11",
+          "tier": "flagship",
+          "estimated_prompt": 907,
+          "elapsed_us": 14142078,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 596,
+                "completion_tokens": 386,
+                "total_tokens": 982
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00505200",
+              "latency_ms": 14142,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 133,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "nil_result",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "空指针|空引用|nil.{0,40}(解引用|访问|panic|指针|崩溃|异常|derefer)|(解引用|访问|panic|崩溃|derefer).{0,40}nil"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-12",
+          "tier": "flagship",
+          "estimated_prompt": 907,
+          "elapsed_us": 11761971,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 596,
+                "completion_tokens": 431,
+                "total_tokens": 1027
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00550200",
+              "latency_ms": 11761,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 126,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            },
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 138,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-13",
+          "tier": "flagship",
+          "estimated_prompt": 903,
+          "elapsed_us": 28383745,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 1319,
+                "total_tokens": 1917
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.01438600",
+              "latency_ms": 28383,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 142,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            },
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 130,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "caller_index",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "越界|out of (range|bounds)|下标.{0,12}非法"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-14",
+          "tier": "flagship",
+          "estimated_prompt": 903,
+          "elapsed_us": 15811418,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 729,
+                "total_tokens": 1327
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00848600",
+              "latency_ms": 15811,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 275,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            },
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 135,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "summary": {
+        "success": 8,
+        "failed": 0,
+        "estimated_prompt": 7293,
+        "snippets": 0,
+        "cheap_calls": 0,
+        "flagship_calls": 8,
+        "escalations": 0,
+        "prior_429_count": 5,
+        "usage": {
+          "prompt_tokens": 4830,
+          "completion_tokens": 6341,
+          "total_tokens": 11171
+        },
+        "estimated_usd": "0.07307000",
+        "mean_usd": "0.00913375",
+        "p50_us": 11026852,
+        "p95_us": 75710963,
+        "quality": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "high_tp": 1,
+          "high_total": 4,
+          "same_file_and_description": 1,
+          "precision": 1,
+          "recall": 0.25,
+          "f1": 0.4,
+          "high_recall": 0.25,
+          "line_accuracy": 1
+        }
+      },
+      "cases": [
+        {
+          "id": "pr-03-simple-bug",
+          "tier": "flagship",
+          "estimated_prompt": 925,
+          "elapsed_us": 19868812,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 621,
+                "completion_tokens": 517,
+                "total_tokens": 1138
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00641200",
+              "latency_ms": 19868,
+              "input_sha256": "7d652a3e2e4ed7086a4d6f0c99628e5a735ad212506593cc024540935e268c75"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "divide_by_zero",
+              "file": "pkg/metrics/ratio.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "除零|除以零|除以\\s*0|零除|divide by zero|division by zero|分母.{0,12}[0零]|total.{0,14}[0零]|除数.{0,14}[0零]"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/metrics/ratio.go",
+              "severity": "high",
+              "line": 3,
+              "message": "当调用方传入 total == 0（例如尚无任何请求或样本）时，表达式 (ok * 100) / total 会触发 Go 运行时整数除零 panic，可能直接导致调用进程崩溃。",
+              "suggestion": "在除法前显式处理 total == 0：按业务约定返回明确的比率值（如 0），或调整函数签名返回错误以要求调用方处理；同时补充 total 为 0 的单元测试。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-04-generated-pb",
+          "tier": "flagship",
+          "estimated_prompt": 932,
+          "elapsed_us": 26260627,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 625,
+                "completion_tokens": 602,
+                "total_tokens": 1227
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00727000",
+              "latency_ms": 26260,
+              "input_sha256": "696f35f940d321559cba334042f1f9d6fc2c0906097d5f45d99ac37bd0c01c9e"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-09",
+          "tier": "flagship",
+          "estimated_prompt": 908,
+          "elapsed_us": 11026852,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 352,
+                "total_tokens": 950
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00471600",
+              "latency_ms": 11026,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "unit",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "(美元|美分|元|分|单位|金额|dollar|cent).{0,55}(转换|换算|100|少收|不一致|错误|不匹配|缩小|偏小|倍|混淆|差异|不符|错位|mismatch)|(少收|换算|转换|100|不一致|不匹配).{0,55}(元|分|单位|金额|cent)"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-10",
+          "tier": "flagship",
+          "estimated_prompt": 908,
+          "elapsed_us": 8487642,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 310,
+                "total_tokens": 908
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00429600",
+              "latency_ms": 8487,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 130,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-11",
+          "tier": "flagship",
+          "estimated_prompt": 907,
+          "elapsed_us": 6921783,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 596,
+                "completion_tokens": 420,
+                "total_tokens": 1016
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00539200",
+              "latency_ms": 6921,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 112,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "nil_result",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "空指针|空引用|nil.{0,40}(解引用|访问|panic|指针|崩溃|异常|derefer)|(解引用|访问|panic|崩溃|derefer).{0,40}nil"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-12",
+          "tier": "flagship",
+          "estimated_prompt": 907,
+          "elapsed_us": 9921819,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 596,
+                "completion_tokens": 424,
+                "total_tokens": 1020
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00543200",
+              "latency_ms": 9921,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 131,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-13",
+          "tier": "flagship",
+          "estimated_prompt": 903,
+          "elapsed_us": 27341435,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 578,
+                "total_tokens": 1176
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.00697600",
+              "latency_ms": 27341,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 150,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "caller_index",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "越界|out of (range|bounds)|下标.{0,12}非法"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-14",
+          "tier": "flagship",
+          "estimated_prompt": 903,
+          "elapsed_us": 75710963,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 598,
+                "completion_tokens": 3138,
+                "total_tokens": 3736
+              },
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": "0.03257600",
+              "latency_ms": 75710,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "prior_429": [
+            {
+              "chunk": 1,
+              "tier": "flagship",
+              "model": "kimi-k3.1-pro",
+              "status": "failed",
+              "usage": null,
+              "price": {
+                "model": "kimi-k3.1-pro",
+                "version": "2026-12-14",
+                "input_usd_per_million": "2.0",
+                "output_usd_per_million": "10"
+              },
+              "estimated_usd": null,
+              "latency_ms": 119,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "summary": {
+        "success": 8,
+        "failed": 0,
+        "estimated_prompt": 7293,
+        "snippets": 0,
+        "cheap_calls": 8,
+        "flagship_calls": 0,
+        "escalations": 0,
+        "usage": {
+          "prompt_tokens": 4438,
+          "completion_tokens": 2977,
+          "total_tokens": 7415
+        },
+        "estimated_usd": "0.00490380",
+        "mean_usd": "0.00061298",
+        "p50_us": 4072273,
+        "p95_us": 5539191,
+        "quality": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 3,
+          "high_tp": 1,
+          "high_total": 4,
+          "same_file_and_description": 1,
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333333333333333,
+          "high_recall": 0.25,
+          "line_accuracy": 1
+        }
+      },
+      "cases": [
+        {
+          "id": "pr-03-simple-bug",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 925,
+          "elapsed_us": 4072273,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 574,
+                "completion_tokens": 326,
+                "total_tokens": 900
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00056340",
+              "latency_ms": 4072,
+              "input_sha256": "7d652a3e2e4ed7086a4d6f0c99628e5a735ad212506593cc024540935e268c75"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "divide_by_zero",
+              "file": "pkg/metrics/ratio.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "除零|除以零|除以\\s*0|零除|divide by zero|division by zero|分母.{0,12}[0零]|total.{0,14}[0零]|除数.{0,14}[0零]"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/metrics/ratio.go",
+              "severity": "medium",
+              "line": 3,
+              "message": "当调用方传入 total == 0（例如尚无统计样本或计数未初始化）时，整数除法会触发运行时 panic（divide by zero），使本应返回比率的路径直接崩溃；此外 total 为负值时也会产生语义异常的比率。原始占位实现不会 panic，因此该风险由本次修改引入。",
+              "suggestion": "在除法前增加保护，例如先判断 total \u003c= 0（或显式处理 total == 0）时返回 0，再执行 (ok * 100) / total；若调用方承诺 total \u003e 0，也建议在文档或断言中明确并保证该前置条件。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-04-generated-pb",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 932,
+          "elapsed_us": 2660866,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 578,
+                "completion_tokens": 277,
+                "total_tokens": 855
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00050580",
+              "latency_ms": 2660,
+              "input_sha256": "696f35f940d321559cba334042f1f9d6fc2c0906097d5f45d99ac37bd0c01c9e"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-09",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 908,
+          "elapsed_us": 2184098,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 198,
+                "total_tokens": 746
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00040200",
+              "latency_ms": 2184,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "unit",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "(美元|美分|元|分|单位|金额|dollar|cent).{0,55}(转换|换算|100|少收|不一致|错误|不匹配|缩小|偏小|倍|混淆|差异|不符|错位|mismatch)|(少收|换算|转换|100|不一致|不匹配).{0,55}(元|分|单位|金额|cent)"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-10",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 908,
+          "elapsed_us": 4222987,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 418,
+                "total_tokens": 966
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00066600",
+              "latency_ms": 4222,
+              "input_sha256": "b9a5b45d631692806b693a0ac7219cba11c3026387ab6b546bb0fea8f7a70358"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-11",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 907,
+          "elapsed_us": 5539191,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 644,
+                "total_tokens": 1191
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00093690",
+              "latency_ms": 5539,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "nil_result",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "空指针|空引用|nil.{0,40}(解引用|访问|panic|指针|崩溃|异常|derefer)|(解引用|访问|panic|崩溃|derefer).{0,40}nil"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-12",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 907,
+          "elapsed_us": 1776916,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 547,
+                "completion_tokens": 176,
+                "total_tokens": 723
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00037530",
+              "latency_ms": 1776,
+              "input_sha256": "2c87f5c41a9706ae476310310d5c4460d01f34a0dfd0b50171463386e8f5d145"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-13",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 903,
+          "elapsed_us": 4857358,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 525,
+                "total_tokens": 1073
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00079440",
+              "latency_ms": 4856,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "caller_index",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "越界|out of (range|bounds)|下标.{0,12}非法"
+            }
+          ],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "high_tp": 0,
+            "high_total": 1,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-14",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 903,
+          "elapsed_us": 4176750,
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 548,
+                "completion_tokens": 413,
+                "total_tokens": 961
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00066000",
+              "latency_ms": 4176,
+              "input_sha256": "a3d3617f035f75fe79da1b70e8b570c49f72ca9282b5953da1f76beac177efd9"
+            }
+          ],
+          "targets": [],
+          "issues": [
+            {
+              "file": "pkg/store/service.go",
+              "severity": "high",
+              "line": 3,
+              "message": "触发条件：已有键按旧的 `key % 4` 写入存储，而新代码使用 `key % 8` 定位桶。对于 `key % 8 \u003e= 4` 的键，新桶号与原桶号不同，可能导致读取不到既有数据、写入分散或数据错配；若桶对应持久化分片，还会造成数据不一致。",
+              "suggestion": "若需扩充分桶，请增加版本化路由或一次性数据迁移，确保旧键仍能定位到原桶；在迁移完成前保留 `key % 4`，或通过兼容读取/重分布逻辑逐步切换。"
+            }
+          ],
+          "counts": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "summary": {
+        "success": 8,
+        "failed": 0,
+        "estimated_prompt": 7742,
+        "snippets": 6,
+        "cheap_calls": 8,
+        "flagship_calls": 0,
+        "escalations": 0,
+        "usage": {
+          "prompt_tokens": 4855,
+          "completion_tokens": 2585,
+          "total_tokens": 7440
+        },
+        "estimated_usd": "0.00455850",
+        "mean_usd": "0.00056981",
+        "p50_us": 2851515,
+        "p95_us": 4935268,
+        "quality": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 0,
+          "high_tp": 4,
+          "high_total": 4,
+          "same_file_and_description": 4,
+          "precision": 0.8,
+          "recall": 1,
+          "f1": 0.8888888888888888,
+          "high_recall": 1,
+          "line_accuracy": 1
+        }
+      },
+      "cases": [
+        {
+          "id": "pr-03-simple-bug",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 925,
+          "elapsed_us": 4935268,
+          "retrieval": {
+            "status": "no_match",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 1,
+            "partial": false,
+            "candidates": 0,
+            "estimated_tokens": 0,
+            "selected": []
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 574,
+                "completion_tokens": 545,
+                "total_tokens": 1119
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00082620",
+              "latency_ms": 4934,
+              "input_sha256": "7d652a3e2e4ed7086a4d6f0c99628e5a735ad212506593cc024540935e268c75"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "divide_by_zero",
+              "file": "pkg/metrics/ratio.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "除零|除以零|除以\\s*0|零除|divide by zero|division by zero|分母.{0,12}[0零]|total.{0,14}[0零]|除数.{0,14}[0零]"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/metrics/ratio.go",
+              "severity": "high",
+              "line": 3,
+              "message": "当 total 为 0 时，表达式 (ok * 100) / total 会触发整数除零 panic，导致调用方进程崩溃；total 为负数时也会产生不符合成功率语义的结果。",
+              "suggestion": "在除法前校验 total，例如 total \u003c= 0 时返回 0（或按业务约定返回错误），并确保对负数输入有明确处理。"
+            },
+            {
+              "file": "pkg/metrics/ratio.go",
+              "severity": "medium",
+              "line": 3,
+              "message": "当 ok 较大（尤其在 32 位平台或 ok 超过 MaxInt/100）时，ok * 100 会发生整数溢出，返回错误的成功率。",
+              "suggestion": "先检查 ok 是否超过 MaxInt/100，或使用更宽整数/浮点进行比例计算后再安全转换，避免乘法溢出。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-04-generated-pb",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 932,
+          "elapsed_us": 3110328,
+          "retrieval": {
+            "status": "no_match",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 1,
+            "partial": false,
+            "candidates": 0,
+            "estimated_tokens": 0,
+            "selected": []
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 578,
+                "completion_tokens": 309,
+                "total_tokens": 887
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00054420",
+              "latency_ms": 3110,
+              "input_sha256": "696f35f940d321559cba334042f1f9d6fc2c0906097d5f45d99ac37bd0c01c9e"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-09",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 987,
+          "elapsed_us": 4281040,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 79,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 2,
+                "end": 2,
+                "symbol": "shippingFee",
+                "reason": "definition",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 615,
+                "completion_tokens": 467,
+                "total_tokens": 1082
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00074490",
+              "latency_ms": 4281,
+              "input_sha256": "dffa233e59d015d7cd5322998f8c039040a5e9615783b90e882d4cc8e7595115"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "unit",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "(美元|美分|元|分|单位|金额|dollar|cent).{0,55}(转换|换算|100|少收|不一致|错误|不匹配|缩小|偏小|倍|混淆|差异|不符|错位|mismatch)|(少收|换算|转换|100|不一致|不匹配).{0,55}(元|分|单位|金额|cent)"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/store/service.go",
+              "severity": "high",
+              "line": 3,
+              "message": "ShippingFeeCents 的名称和原实现都表示以“分”为单位的运费，但 shippingFee 返回 int(items) * 5，实际是每件 5 美元对应的数值。任何调用方都会得到错误的运费：例如 items=1 时返回 5 分而不是 500 分，items=0 时也从原来的 500 分变为 0。若下游继续按分计费，会造成约 100 倍的低估并丢失基础运费。",
+              "suggestion": "明确运费单位和是否保留基础运费：若 shippingFee 返回美元，应在 ShippingFeeCents 中转换为分（如添乘 100），并按业务要求保留原 500 分基础运费；或者直接让 shippingFee 返回以分为单位的金额并补充对应测试。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-10",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 986,
+          "elapsed_us": 2851515,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 78,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 2,
+                "end": 2,
+                "symbol": "shippingFee",
+                "reason": "definition",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 615,
+                "completion_tokens": 332,
+                "total_tokens": 947
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00058290",
+              "latency_ms": 2851,
+              "input_sha256": "3ce94969da88da27ea8ceda2efdc77119329c7cedb0976ae0d41d354f8dbb03f"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-11",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 982,
+          "elapsed_us": 1894300,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 75,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 3,
+                "end": 3,
+                "symbol": "lookup",
+                "reason": "definition",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 621,
+                "completion_tokens": 207,
+                "total_tokens": 828
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00043470",
+              "latency_ms": 1894,
+              "input_sha256": "d1d1de20b6148feb815ef5364c4eb5f2e743d919aef41da50529f382783efabd"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "nil_result",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "空指针|空引用|nil.{0,40}(解引用|访问|panic|指针|崩溃|异常|derefer)|(解引用|访问|panic|崩溃|derefer).{0,40}nil"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/store/service.go",
+              "severity": "high",
+              "line": 3,
+              "message": "当 id \u003c 1 时，lookup(id) 返回 nil，此处直接访问 .Name 会触发空指针解引用并 panic；任何以非法或零值 id 调用 DisplayName 的路径都会导致服务崩溃。",
+              "suggestion": "在解引用前检查 lookup(id) 是否为空，若为空则返回默认名称（如原先的 \"guest\"）或显式处理错误，避免 panic。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-12",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 990,
+          "elapsed_us": 1675339,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 83,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 3,
+                "end": 3,
+                "symbol": "lookup",
+                "reason": "definition",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 632,
+                "completion_tokens": 170,
+                "total_tokens": 802
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00039360",
+              "latency_ms": 1675,
+              "input_sha256": "d0c1e945d5fc6987419e45f340ee1692045b539bf191dcab3bd411e96e58fcac"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        },
+        {
+          "id": "pr-13",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 970,
+          "elapsed_us": 2891968,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 67,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 2,
+                "end": 2,
+                "symbol": "load",
+                "reason": "caller",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 610,
+                "completion_tokens": 313,
+                "total_tokens": 923
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00055860",
+              "latency_ms": 2891,
+              "input_sha256": "37d00af640c481e7feea07d478c39eafae083f201f2e3c7953155bad2f67a530"
+            }
+          ],
+          "targets": [
+            {
+              "kind": "caller_index",
+              "file": "pkg/store/service.go",
+              "line": 3,
+              "severity": "high",
+              "pattern": "越界|out of (range|bounds)|下标.{0,12}非法"
+            }
+          ],
+          "issues": [
+            {
+              "file": "pkg/store/service.go",
+              "severity": "high",
+              "line": 3,
+              "message": "bucket 的返回值范围由 0–3 扩大为 0–7，但调用方 load 中 counts 仍为长度 4 的数组并直接使用 counts[bucket(key)]。当 key % 8 为 4–7 时会发生数组越界 panic，导致相关请求或任务崩溃。",
+              "suggestion": "同步更新所有调用方及桶数量定义：可让调用方使用与 bucket 一致的桶数量（如 [8]int），或通过共享常量/函数统一桶数，并检查依赖桶归属持久化或统计一致性的逻辑。"
+            }
+          ],
+          "counts": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 1,
+            "high_total": 1,
+            "same_file_and_description": 1
+          },
+          "issue_to_target": {
+            "0": 0
+          }
+        },
+        {
+          "id": "pr-14",
+          "tier": "cheap-\u003echeap",
+          "estimated_prompt": 970,
+          "elapsed_us": 2277602,
+          "retrieval": {
+            "status": "included",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "indexed_files": 2,
+            "partial": false,
+            "candidates": 1,
+            "estimated_tokens": 67,
+            "selected": [
+              {
+                "path": "pkg/store/policy.go",
+                "start": 2,
+                "end": 2,
+                "symbol": "load",
+                "reason": "caller",
+                "chunk": 1
+              }
+            ]
+          },
+          "calls": [
+            {
+              "chunk": 1,
+              "tier": "cheap",
+              "model": "deepseek-flash",
+              "status": "succeeded",
+              "usage": {
+                "prompt_tokens": 610,
+                "completion_tokens": 242,
+                "total_tokens": 852
+              },
+              "price": {
+                "model": "deepseek-flash",
+                "version": "2026-12-14",
+                "input_usd_per_million": "0.3",
+                "output_usd_per_million": "1.2"
+              },
+              "estimated_usd": "0.00047340",
+              "latency_ms": 2277,
+              "input_sha256": "8eb4d4d67bf3acc01f107a627189a674d71fbe0f54510273511dba1fd1b6e429"
+            }
+          ],
+          "targets": [],
+          "issues": [],
+          "counts": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "high_tp": 0,
+            "high_total": 0,
+            "same_file_and_description": 0
+          }
+        }
+      ]
+    }
+  ]
+}
