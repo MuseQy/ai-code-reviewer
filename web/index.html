@@ -706,6 +706,116 @@
       padding: 20px 22px;
     }
 
+    /* Collapsible Submit Drawer (Apple iOS Disclosure Card) */
+    .submit-drawer > summary.submit-toggle {
+      list-style: none;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: inherit;
+      font-weight: inherit;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      user-select: none;
+      transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+
+    .submit-drawer > summary.submit-toggle::-webkit-details-marker {
+      display: none;
+    }
+
+    .submit-drawer > summary.submit-toggle:hover {
+      background: rgba(255, 255, 255, 0.42);
+      color: var(--ink);
+    }
+
+    .submit-drawer[open] > summary.submit-toggle {
+      border-bottom-color: var(--line-soft);
+      background: rgba(255, 255, 255, 0.34);
+    }
+
+    .submit-hint {
+      font-size: 12px;
+      font-weight: 450;
+      color: var(--muted-soft);
+      letter-spacing: 0;
+      margin-left: 4px;
+    }
+
+    .chevron-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px 5px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 0 0 1px rgba(15, 23, 42, 0.055),
+        0 2px 6px rgba(18, 42, 88, 0.05);
+      transition: color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .submit-drawer > summary.submit-toggle:hover .chevron-pill {
+      color: var(--blue-deep);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 0 0 1px rgba(0, 122, 255, 0.22),
+        0 4px 12px -4px rgba(0, 122, 255, 0.16);
+    }
+
+    .chevron-ico {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.26s var(--ease);
+    }
+
+    .submit-drawer .label-open {
+      display: none;
+    }
+
+    .submit-drawer[open] .label-closed {
+      display: none;
+    }
+
+    .submit-drawer[open] .label-open {
+      display: inline;
+    }
+
+    .submit-drawer[open] .chevron-ico {
+      transform: rotate(180deg);
+    }
+
+    .submit-content {
+      animation: drawer-in 0.24s var(--ease);
+    }
+
+    @keyframes drawer-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .submit-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 22px;
+      background: rgba(255, 255, 255, 0.22);
+      border-bottom: 1px solid var(--line-soft);
+    }
+
     /* Compact Horizontal Submit Composer */
     #review-form {
       display: grid;
@@ -1874,6 +1984,14 @@
     }
 
     @media (max-width: 750px) {
+      .submit-hint {
+        display: none;
+      }
+
+      .submit-toolbar {
+        padding: 10px 16px;
+      }
+
       .wrap {
         width: 93%;
       }
@@ -2130,46 +2248,55 @@
       </div>
     </section>
     <div class="columns">
-      <section class="panel">
-        <div class="panel-head">
+      <details class="panel submit-drawer">
+        <summary class="panel-head submit-toggle">
           <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="8 6 2 12 8 18" />
                 <polyline points="16 6 22 12 16 18" />
-              </svg></span>提交审查</h2>
-          <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（普通）</button><button
-              class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
+              </svg></span>提交审查<span class="submit-hint">手动粘贴代码<span class="label-closed"> · 点击展开</span></span></h2>
+          <span class="chevron-pill" aria-hidden="true"><span class="label-closed">展开</span><span
+              class="label-open">收起</span><svg class="ico chevron-ico" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg></span>
+        </summary>
+        <div class="submit-content">
+          <div class="submit-toolbar"><span class="small muted">快捷填充演示样例</span>
+            <div class="sample-group"><button class="sample" id="sample" type="button">除零样例（普通）</button><button
+                class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
+          </div>
+          <form class="panel-body" id="review-form">
+            <div class="form-side">
+              <div class="formgrid"><label>语言<select id="language">
+                    <option value="go">Go</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                    <option value="cpp">C++</option>
+                    <option value="js">JavaScript</option>
+                    <option value="typescript">TypeScript</option>
+                  </select></label><label>仓库 <span>· 可选</span><input id="repo" maxlength="256" placeholder="owner/repo"
+                    autocomplete="off"></label><label class="wide">文件名 <span>· 可选</span><input id="file" maxlength="512"
+                    placeholder="例如 main.go" autocomplete="off"></label></div>
+              <div class="form-submit"><button id="submit" class="primary submit" type="submit">提交异步审查
+                  <span aria-hidden="true">↗</span></button>
+                <p class="form-msg" id="form-msg" role="status"></p>
+              </div>
+            </div>
+            <div class="form-code">
+              <div class="code-head"><label for="code">待审查代码</label>
+                <div class="row small" id="code-size"></div>
+              </div>
+              <div class="editor">
+                <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true"><i
+                      class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></span>
+                </div><textarea id="code" required spellcheck="false" autocapitalize="off"
+                  placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
+              </div>
+            </div>
+          </form>
         </div>
-        <form class="panel-body" id="review-form">
-          <div class="form-side">
-            <div class="formgrid"><label>语言<select id="language">
-                  <option value="go">Go</option>
-                  <option value="python">Python</option>
-                  <option value="java">Java</option>
-                  <option value="cpp">C++</option>
-                  <option value="js">JavaScript</option>
-                  <option value="typescript">TypeScript</option>
-                </select></label><label>仓库 <span>· 可选</span><input id="repo" maxlength="256" placeholder="owner/repo"
-                  autocomplete="off"></label><label class="wide">文件名 <span>· 可选</span><input id="file" maxlength="512"
-                  placeholder="例如 main.go" autocomplete="off"></label></div>
-            <div class="form-submit"><button id="submit" class="primary submit" type="submit">提交异步审查
-                <span aria-hidden="true">↗</span></button>
-              <p class="form-msg" id="form-msg" role="status"></p>
-            </div>
-          </div>
-          <div class="form-code">
-            <div class="code-head"><label for="code">待审查代码</label>
-              <div class="row small" id="code-size"></div>
-            </div>
-            <div class="editor">
-              <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true"><i
-                    class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></span>
-              </div><textarea id="code" required spellcheck="false" autocapitalize="off"
-                placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
-            </div>
-          </div>
-        </form>
-      </section>
+      </details>
       <section class="panel report-panel" id="report" aria-label="任务详情">
         <div class="panel-head">
           <h2><span class="smallmark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none"
