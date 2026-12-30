@@ -122,18 +122,34 @@ func (s *Session) EnableEscalationReserve() {
 	}
 }
 
-func (s *Session) canTakeLocked(escalated bool) bool {
-	if s.metrics.ToolCalls >= s.Options.MaxTools {
-		return false
+func (s *Session) remainingToolsLocked(escalated bool) int {
+	totalLeft := s.Options.MaxTools - s.metrics.ToolCalls
+	if totalLeft <= 0 {
+		return 0
 	}
 	if escalated || s.escalationReserve <= 0 {
-		return true
+		return totalLeft
 	}
 	reservedLeft := s.escalationReserve - s.escalatedTools
 	if reservedLeft < 0 {
 		reservedLeft = 0
 	}
-	return s.metrics.ToolCalls+reservedLeft < s.Options.MaxTools
+	avail := totalLeft - reservedLeft
+	if avail < 0 {
+		return 0
+	}
+	return avail
+}
+
+func (s *Session) canTakeLocked(escalated bool) bool {
+	return s.remainingToolsLocked(escalated) > 0
+}
+
+// RemainingToolsFor 返回当前层级（普通或升级旗舰）此刻可用的剩余工具调用次数，用于动态注入预算感知提示。
+func (s *Session) RemainingToolsFor(escalated bool) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.remainingToolsLocked(escalated)
 }
 
 func (s *Session) ToolsRemaining() bool {

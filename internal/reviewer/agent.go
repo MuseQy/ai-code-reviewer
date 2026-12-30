@@ -21,14 +21,23 @@ const agentInstructions = `
 
 const conclude = "\n工具调用已结束。仅使用已有证据，立即输出最终 JSON。"
 
+// agentToolBudgetPrompt 将当前剩余工具与轮数配额实时注入工具轮系统指令，
+// 约束模型克制并发发散、避免重复查 Diff / repository_context 已提供的文件。
+func agentToolBudgetPrompt(remainingTools, remainingToolRounds int) string {
+	return fmt.Sprintf(
+		"\n当前工具配额：剩余 %d 次工具调用、%d 轮可调工具。禁止重复读取或搜索 Diff 与 repository_context 中已完整展示的文件；每轮仅发起 1-2 个最关键的增量查询（单轮总数不得超过剩余次数），优先追查尚未读取的上/下游文件或定义，拿到决定性证据后立即停止调用并输出最终 JSON。",
+		remainingTools, remainingToolRounds,
+	)
+}
+
 // 补计系统指令、工具 schema、assistant 消息、调用参数、调用 ID 和所有工具回包。
 // 原始分块沿用 Planner 的估算值，后续消息按序列化后的内容保守估算。
-func agentEstimate(base int, messages []chatMessage, tools bool, estimator string) int {
+func agentEstimate(base int, messages []chatMessage, tools bool, extraSystem, estimator string) int {
 	count := estimateStringTokens
 	if estimator == "byte-v1" {
 		count = func(s string) int { return len(s) }
 	}
-	n := base + count(agentInstructions) + 8
+	n := base + count(agentInstructions) + count(extraSystem) + 8
 	if tools {
 		raw, _ := json.Marshal(agent.Definitions)
 		n += count(string(raw)) + 16
@@ -84,22 +93,29 @@ func (c *CompatibleReviewer) ReviewAgent(ctx context.Context, input model.Review
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
-		messages[0].Content = diffPrompt + agentInstructions
-		n := agentEstimate(base, messages, true, s.Estimator)
+		remTools := s.RemainingToolsFor(escalated)
+		remRounds := s.Options.MaxRounds - round
+		toolBudget := ""
+		if remTools > 0 && remRounds > 0 {
+			toolBudget = agentToolBudgetPrompt(remTools, remRounds)
+		}
+		messages[0].Content = diffPrompt + agentInstructions + toolBudget
+		n := agentEstimate(base, messages, true, toolBudget, s.Estimator)
 		stop := ""
 		switch {
 		case round == s.Options.MaxRounds:
 			stop = "round_limit"
-		case !s.ToolsRemainingFor(escalated):
+		case remTools <= 0:
 			stop = "tool_limit"
 		case n > s.Window || !s.Reserve(n, output):
 			stop = "budget"
 		}
 		if stop != "" {
 			usedReserve = true
-			// 先尝试保留全部证据，并原子结算与初始预留 (base, reservedOutput) 的差额。
+			// 收尾轮不再携带工具配额提示，先尝试保留全部证据并原子结算与初始预留的差额。
 			// 不能只截掉某一个 tool 消息，否则调用 ID 不再配对。
-			n = agentEstimate(base, messages, false, s.Estimator)
+			messages[0].Content = diffPrompt + agentInstructions
+			n = agentEstimate(base, messages, false, "", s.Estimator)
 			if len(messages) == 2 || n > s.Window || !s.AdjustReserve(base, reservedOutput, n, output) {
 				trace.DroppedContext = len(messages) > 2
 				messages = messages[:2]

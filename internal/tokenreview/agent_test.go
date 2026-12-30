@@ -483,6 +483,56 @@ func TestAgentEscalationReservesFlagshipTools(t *testing.T) {
 	})
 }
 
+func TestAgentBudgetAwarePromptInjectedPerRound(t *testing.T) {
+	var reqNum atomic.Int32
+	r := agentRunner(t, func(w http.ResponseWriter, req agentRequest) {
+		sys := req.Messages[0].Content
+		switch reqNum.Add(1) {
+		case 1:
+			// Cheap 第 1 轮：总上限 6、旗舰预留 2 -> 普通层可用 4 次，MaxRounds=4 -> 3 轮可调工具。
+			if !strings.Contains(sys, "剩余 4 次工具调用、3 轮可调工具") || !strings.Contains(sys, "禁止重复读取") {
+				t.Errorf("unexpected cheap round 1 system prompt: %s", sys)
+			}
+			ask(w, tool("c1", "get_diff", `{}`))
+		case 2:
+			// Cheap 第 2 轮：已用 1 次 -> 剩余 3 次、2 轮可调工具。
+			if !strings.Contains(sys, "剩余 3 次工具调用、2 轮可调工具") {
+				t.Errorf("unexpected cheap round 2 system prompt: %s", sys)
+			}
+			answer(w, agentReport) // 检出 high 触发升级
+		case 3:
+			// 升级旗舰第 1 轮：总上限 6 - 已用 1 = 剩余 5 次、3 轮可调工具。
+			if !strings.Contains(sys, "剩余 5 次工具调用、3 轮可调工具") {
+				t.Errorf("unexpected flagship round 1 system prompt: %s", sys)
+			}
+			ask(w, tool("f1", "get_diff", `{}`), tool("f2", "get_diff", `{}`), tool("f3", "get_diff", `{}`), tool("f4", "get_diff", `{}`), tool("f5", "get_diff", `{}`))
+		case 4:
+			// 旗舰用完 5 次进入收尾轮：不再包含“当前工具配额”，切换为“工具调用已结束”。
+			if strings.Contains(sys, "当前工具配额") || !strings.Contains(sys, "工具调用已结束") {
+				t.Errorf("unexpected flagship conclude system prompt: %s", sys)
+			}
+			answer(w, agentReport)
+		default:
+			t.Errorf("unexpected request %d", reqNum.Load())
+		}
+	})
+	r.Agent = agent.Options{Enabled: true, MaxRounds: 4, MaxTools: 6, EscalationTools: 2, MaxTokens: 100000}
+	policy := tokenreview.DefaultRoutingPolicy()
+	policy.Enabled = true
+	policy.EscalateOnHigh = true
+	target := tokenreview.TierTarget{Reviewer: r.Next, OutputLimit: 100, RequestMetadata: r.RequestMetadata}
+	r.Routing = &tokenreview.RoutingRunnerOptions{Policy: policy, Cheap: target, Flagship: target}
+
+	sink := &ledger{}
+	res, err := r.ReviewTask(t.Context(), pullRequest(), "budget-prompt", 1, sink)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reqNum.Load() != 4 || res.Metadata.Optimization.Agent.ToolCalls != 6 {
+		t.Fatalf("reqs=%d metrics=%+v", reqNum.Load(), res.Metadata.Optimization.Agent)
+	}
+}
+
 func TestAgentDualTierAsymmetricOutputAndRuntimeBudget(t *testing.T) {
 	// 场景 1：Cheap(Output=100) 与 Flagship(Output=400) 上限不同，Cheap 直接完成不应泄漏 300 预留额度，
 	// 后续高危触发升级时应能精确利用剩余预算完成 Flagship 复审。

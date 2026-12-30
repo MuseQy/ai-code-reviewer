@@ -35,10 +35,16 @@ func TestEscalationToolReservation(t *testing.T) {
 	s.EnableEscalationReserve()
 
 	// 普通层最多只能消耗 6 - 2 = 4 次，不能动用给旗舰预留的 2 次。
+	if s.RemainingToolsFor(false) != 4 || s.RemainingToolsFor(true) != 6 {
+		t.Fatalf("unexpected initial remaining tools: cheap=%d flagship=%d", s.RemainingToolsFor(false), s.RemainingToolsFor(true))
+	}
 	for i := 0; i < 4; i++ {
 		if !s.ToolsRemainingFor(false) || !s.TakeToolFor(false) {
 			t.Fatalf("cheap call %d should succeed", i+1)
 		}
+	}
+	if s.RemainingToolsFor(false) != 0 || s.RemainingToolsFor(true) != 2 {
+		t.Fatalf("unexpected remaining tools after cheap cap: cheap=%d flagship=%d", s.RemainingToolsFor(false), s.RemainingToolsFor(true))
 	}
 	if s.ToolsRemainingFor(false) || s.TakeToolFor(false) {
 		t.Fatal("cheap exceeded its non-reserved tool quota")
@@ -49,6 +55,9 @@ func TestEscalationToolReservation(t *testing.T) {
 		if !s.ToolsRemainingFor(true) || !s.TakeToolFor(true) {
 			t.Fatalf("flagship call %d should succeed", i+1)
 		}
+	}
+	if s.RemainingToolsFor(false) != 0 || s.RemainingToolsFor(true) != 0 {
+		t.Fatalf("expected zero remaining tools: cheap=%d flagship=%d", s.RemainingToolsFor(false), s.RemainingToolsFor(true))
 	}
 	if s.ToolsRemainingFor(true) || s.TakeToolFor(true) {
 		t.Fatal("flagship exceeded global MaxTools")
