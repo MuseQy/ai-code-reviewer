@@ -264,7 +264,7 @@ func (d demoAgentReviewer) Review(ctx context.Context, in model.ReviewInput) (mo
 	return d.next.Review(ctx, in)
 }
 
-func (d demoAgentReviewer) ReviewAgent(ctx context.Context, in model.ReviewInput, s *agent.Session, base, reservedOut int) (model.ReviewResult, error) {
+func (d demoAgentReviewer) ReviewAgent(ctx context.Context, in model.ReviewInput, s *agent.Session, base, reservedOut int, _ bool) (model.ReviewResult, error) {
 	s.RecordRound(base, reservedOut)
 	res, err := d.next.Review(ctx, in)
 	res.Metadata.Agent = &model.AgentTrace{

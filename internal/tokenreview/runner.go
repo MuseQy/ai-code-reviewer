@@ -144,7 +144,9 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 	if err := r.addContext(runCtx, &plan, load); err != nil {
 		return model.ReviewResult{}, err
 	}
-	session, err := r.newAgent(runCtx, &plan, load, taskID, sink)
+	canEscalate := routingEnabled && decision != nil && decision.InitialTier == model.ModelTierCheap &&
+		(r.Routing.Policy.EscalateOnInvalid || r.Routing.Policy.EscalateOnHigh)
+	session, err := r.newAgent(runCtx, &plan, load, taskID, sink, canEscalate)
 	if err != nil {
 		return model.ReviewResult{}, err
 	}
@@ -232,7 +234,7 @@ func (r *Runner) run(ctx context.Context, input model.ReviewInput, taskID string
 				handedOff = true
 			}
 		}
-		part, callErr = reviewChunk(callCtx, target, chunk, session, record.EstimatedPrompt, reservedOut)
+		part, callErr = reviewChunk(callCtx, target, chunk, session, record.EstimatedPrompt, reservedOut, escalatedFrom != "")
 		if trace := part.Metadata.Agent; trace != nil {
 			record.EstimatedPrompt = 0
 			for _, round := range trace.Rounds {

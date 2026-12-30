@@ -165,7 +165,8 @@ func run(logger *log.Logger) error {
 	}
 	if agentOptions.Enabled {
 		runner.Agent = agentOptions
-		logger.Printf("PR agent enabled, rounds=%d tools=%d tokens=%d", agentOptions.MaxRounds, agentOptions.MaxTools, agentOptions.MaxTokens)
+		logger.Printf("PR agent enabled, rounds=%d tools=%d escalation_reserved_tools=%d tokens=%d",
+			agentOptions.MaxRounds, agentOptions.MaxTools, agentOptions.EscalationTools, agentOptions.MaxTokens)
 	}
 	if gh.PostReview {
 		commenter = changes

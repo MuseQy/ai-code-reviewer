@@ -44,7 +44,7 @@ func agentEstimate(base int, messages []chatMessage, tools bool, estimator strin
 
 // ReviewAgent 的消息历史仅属于本分块、本层级。Session 只共享工具数据与额度。
 // base 和 reservedOutput 在任务开始（或升级）时已预留，始终可以退回原始分块收尾。
-func (c *CompatibleReviewer) ReviewAgent(ctx context.Context, input model.ReviewInput, s *agent.Session, base, reservedOutput int) (result model.ReviewResult, err error) {
+func (c *CompatibleReviewer) ReviewAgent(ctx context.Context, input model.ReviewInput, s *agent.Session, base, reservedOutput int, escalated bool) (result model.ReviewResult, err error) {
 	started := time.Now()
 	trace := &model.AgentTrace{Stop: "error"}
 	meta := model.ReviewMetadata{Provider: "openai-compatible", Model: c.options.Model, PromptVersion: AgentPromptVersion, Agent: trace}
@@ -90,7 +90,7 @@ func (c *CompatibleReviewer) ReviewAgent(ctx context.Context, input model.Review
 		switch {
 		case round == s.Options.MaxRounds:
 			stop = "round_limit"
-		case !s.ToolsRemaining():
+		case !s.ToolsRemainingFor(escalated):
 			stop = "tool_limit"
 		case n > s.Window || !s.Reserve(n, output):
 			stop = "budget"
@@ -165,7 +165,7 @@ func (c *CompatibleReviewer) ReviewAgent(ctx context.Context, input model.Review
 			}
 			body := `{"status":"tool_limit"}`
 			event := model.ToolEvent{Name: "skipped", Status: "tool_limit"}
-			if s.TakeTool() {
+			if s.TakeToolFor(escalated) {
 				body, event = s.Tools.Execute(ctx, call.Function.Name, call.Function.Arguments)
 			}
 			current.Tools = append(current.Tools, event)

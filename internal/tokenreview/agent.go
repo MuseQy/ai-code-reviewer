@@ -12,14 +12,14 @@ import (
 )
 
 type agentReviewer interface {
-	ReviewAgent(context.Context, model.ReviewInput, *agent.Session, int, int) (model.ReviewResult, error)
+	ReviewAgent(context.Context, model.ReviewInput, *agent.Session, int, int, bool) (model.ReviewResult, error)
 }
 
 type historyReader interface {
 	PreviousReview(context.Context, string) (*model.PreviousReview, error)
 }
 
-func (r *Runner) newAgent(ctx context.Context, plan *Plan, load indexLoader, taskID string, sink model.CallRecorder) (*agent.Session, error) {
+func (r *Runner) newAgent(ctx context.Context, plan *Plan, load indexLoader, taskID string, sink model.CallRecorder, canEscalate bool) (*agent.Session, error) {
 	in := plan.FilteredInput
 	if !r.Agent.Enabled || in.Source == nil || in.Source.Event != "pull_request" || in.Changes == nil {
 		return nil, nil
@@ -43,7 +43,14 @@ func (r *Runner) newAgent(ctx context.Context, plan *Plan, load indexLoader, tas
 			return cached, cachedErr
 		}
 	}
-	return agent.NewSession(r.Agent, tools, plan.Metrics)
+	session, err := agent.NewSession(r.Agent, tools, plan.Metrics)
+	if err != nil {
+		return nil, err
+	}
+	if canEscalate {
+		session.EnableEscalationReserve()
+	}
+	return session, nil
 }
 
 func (r *Runner) fingerprintInput(chunk model.ReviewInput, session *agent.Session) ([]byte, error) {
@@ -67,7 +74,7 @@ func promptFor(target TierTarget, session *agent.Session) string {
 	return target.RequestMetadata.PromptVersion
 }
 
-func reviewChunk(ctx context.Context, target TierTarget, chunk model.ReviewInput, session *agent.Session, base, reservedOutput int) (model.ReviewResult, error) {
+func reviewChunk(ctx context.Context, target TierTarget, chunk model.ReviewInput, session *agent.Session, base, reservedOutput int, escalated bool) (model.ReviewResult, error) {
 	if session == nil {
 		return target.Reviewer.Review(ctx, chunk)
 	}
@@ -75,5 +82,5 @@ func reviewChunk(ctx context.Context, target TierTarget, chunk model.ReviewInput
 	if !ok {
 		return model.ReviewResult{}, fmt.Errorf("configured reviewer does not support agent tools")
 	}
-	return engine.ReviewAgent(ctx, chunk, session, base, reservedOutput)
+	return engine.ReviewAgent(ctx, chunk, session, base, reservedOutput, escalated)
 }

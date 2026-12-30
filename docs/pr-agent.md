@@ -20,7 +20,7 @@ GITHUB_POST_REVIEW_ENABLED=false
 ```
 
 - **单模型**：配置 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_API_KEY`。所选端点须支持非流式 Chat Completions、原生 function tools、`finish_reason=tool_calls` 和 `role=tool`。工具轮省略 `response_format`，模型直接完成时允许仅包裹单个 JSON 对象的一层 Markdown 代码围栏，但仍拒绝围栏外解释文字、多对象、未知字段及非法行号；禁用工具的收尾轮沿用配置的 `LLM_RESPONSE_FORMAT`。
-- **双模型分级路由**：两端都须支持上述协议。升级沿用风险策略，旗舰模型独立审查并按自身输出上限重新预留额度，工具查询范围和调用次数在本次尝试内共享；不同层级的输出上限按精确预扣金额成对释放。
+- **双模型分级路由**：两端都须支持上述协议。升级沿用风险策略，旗舰模型独立审查并按自身输出上限重新预留额度，工具查询范围和调用次数在本次尝试内共享；若存在普通 → 旗舰升级路径，会自动从 `AGENT_MAX_TOOL_CALLS` 中为旗舰层保底预留 `AGENT_ESCALATION_TOOL_CALLS` 次工具额度（普通层不可耗尽该保底配额，旗舰层同时可复用普通层未用完的剩余额度），避免升级后因 `tool_limit` 丢失跨文件查证能力；不同层级的输出上限按精确预扣金额成对释放。
 - **适用范围**：仅为 GitHub `pull_request` 任务开启。手动提交和 `push` 沿用原有流程；全部过滤的 PR 零调用；演示模式与 `AGENT_ENABLED=true` 同时配置时 Worker 会拒绝启动。
 - **与静态预检索协同**：`REPO_CONTEXT_TOKENS=0` 关闭预先插入的静态片段，直到首次查询 Go 代码才惰性加载固定提交索引。设为正数可同时开启静态检索，两者在单次尝试中共用快照，且静态片段受 `AGENT_MAX_TOKENS` 约束，不会挤爆 Agent 基础预算。
 - **数据与权限边界**：启用前确认允许将 PR、相关未改动 Go 源码和同 PR 历史摘要发给所配置的模型供应商。建议先在个人测试仓库关闭或演练回写，确认输出后再开启 `GITHUB_POST_REVIEW_ENABLED=true`（Relay 进程同样开启该配置即可承担异步回写补发）。
@@ -47,6 +47,7 @@ GitHub 客户端从事件固定的 `head_sha` 读取 commit、tree、可选 `go.
 | --- | --- | --- |
 | `AGENT_MAX_ROUNDS` | 4 | 每块每层 2–8 轮，最后一轮关闭工具 |
 | `AGENT_MAX_TOOL_CALLS` | 6 | 每次任务尝试共享 1–32 次，非法请求也占额度，超额调用返回 `tool_limit` |
+| `AGENT_ESCALATION_TOOL_CALLS` | 自动 `min(4, 上限/2)` | 开启双模型普通 → 旗舰升级时，从总上限内为升级后的旗舰层保底预留的工具次数（范围 `0..上限-1`，仅存在升级路径时生效） |
 | `AGENT_MAX_TOKENS` | 100000 | 每次尝试累计估算输入与输出上限之和，范围 1–4000000 |
 | `TOKEN_MAX_TOTAL_PROMPT` | 100000 | 同时约束多轮累计估算输入，包含工具定义和重复发送的历史 |
 | `REPO_CONTEXT_MAX_FILES` | 48 | 单次固定提交预加载 Go 文件上限，范围 1–64 |

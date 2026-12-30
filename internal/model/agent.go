@@ -31,6 +31,7 @@ type AgentMetrics struct {
 	ReservedOutput  int `json:"reserved_output_tokens"`
 	MaxTokens       int `json:"max_tokens"`
 	MaxTools        int `json:"max_tools"`
+	EscalationTools int `json:"escalation_reserved_tools,omitempty"`
 	CachedChunks    int `json:"cached_chunks"`
 }
 

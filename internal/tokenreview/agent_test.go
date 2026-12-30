@@ -364,6 +364,125 @@ func TestAgentEscalationKeepsLimitsAndIsolatesMessages(t *testing.T) {
 	}
 }
 
+func TestAgentEscalationReservesFlagshipTools(t *testing.T) {
+	t.Run("cheap_capped_flagship_keeps_reserved_tools", func(t *testing.T) {
+		var reqNum atomic.Int32
+		r := agentRunner(t, func(w http.ResponseWriter, req agentRequest) {
+			switch reqNum.Add(1) {
+			case 1:
+				// Cheap 一次性发起 3 次工具调用；总上限 4 且预留 2 给旗舰，因此普通层只能执行 2 次，第 3 次返回 tool_limit。
+				ask(w, tool("c1", "get_diff", `{}`), tool("c2", "get_diff", `{}`), tool("c3", "get_diff", `{}`))
+			case 2:
+				// Cheap 达到普通层上限进入收尾轮，验证第 3 个工具收到了 tool_limit，随后输出高危问题触发升级。
+				if len(req.Tools) != 0 || !strings.Contains(req.Messages[len(req.Messages)-1].Content, "tool_limit") {
+					t.Errorf("expected cheap capped with tool_limit, got tools=%d last=%s", len(req.Tools), req.Messages[len(req.Messages)-1].Content)
+				}
+				answer(w, agentReport)
+			case 3:
+				// 升级到旗舰后仍保留完整 7 个工具，独立执行 2 次预留工具查证。
+				if len(req.Messages) != 2 || len(req.Tools) != 7 {
+					t.Errorf("expected flagship isolated with tools enabled, got msgs=%d tools=%d", len(req.Messages), len(req.Tools))
+				}
+				ask(w, tool("f1", "get_diff", `{}`), tool("f2", "get_diff", `{}`))
+			case 4:
+				// 旗舰用完 2 次预留工具（总计 4/4）后带完整证据收尾。
+				if len(req.Tools) != 0 || len(req.Messages) != 5 {
+					t.Errorf("expected flagship conclude with tool evidence, got msgs=%d tools=%d", len(req.Messages), len(req.Tools))
+				}
+				answer(w, agentReport)
+			default:
+				t.Errorf("unexpected extra request %d", reqNum.Load())
+			}
+		})
+		r.Agent = agent.Options{Enabled: true, MaxRounds: 4, MaxTools: 4, EscalationTools: 2, MaxTokens: 100000}
+		policy := tokenreview.DefaultRoutingPolicy()
+		policy.Enabled = true
+		policy.EscalateOnHigh = true
+		target := tokenreview.TierTarget{Reviewer: r.Next, OutputLimit: 100, RequestMetadata: r.RequestMetadata}
+		r.Routing = &tokenreview.RoutingRunnerOptions{Policy: policy, Cheap: target, Flagship: target}
+
+		sink := &ledger{}
+		res, err := r.ReviewTask(t.Context(), pullRequest(), "esc-reserve", 1, sink)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := res.Metadata.Optimization.Agent
+		if len(sink.calls) != 2 || !sink.calls[0].Escalated || sink.calls[1].Tier != model.ModelTierFlagship {
+			t.Fatalf("unexpected ledger calls: %+v", sink.calls)
+		}
+		if m.Rounds != 4 || m.ToolCalls != 4 || m.MaxTools != 4 || m.EscalationTools != 2 {
+			t.Fatalf("unexpected agent metrics: %+v", m)
+		}
+		if len(sink.calls[1].Metadata.Agent.Rounds) != 2 || len(sink.calls[1].Metadata.Agent.Rounds[0].Tools) != 2 {
+			t.Fatalf("expected flagship to execute 2 reserved tools, got %+v", sink.calls[1].Metadata.Agent)
+		}
+	})
+
+	t.Run("unused_cheap_quota_flows_to_flagship", func(t *testing.T) {
+		var reqNum atomic.Int32
+		r := agentRunner(t, func(w http.ResponseWriter, req agentRequest) {
+			switch reqNum.Add(1) {
+			case 1:
+				ask(w, tool("c1", "get_diff", `{}`))
+			case 2:
+				answer(w, agentReport) // Cheap 仅用 1 次就触发升级
+			case 3:
+				// 旗舰不仅有保底 2 次，还能复用普通层未用完的 1 次，共执行 3 次。
+				ask(w, tool("f1", "get_diff", `{}`), tool("f2", "get_diff", `{}`), tool("f3", "get_diff", `{}`))
+			case 4:
+				for _, m := range req.Messages[3:] {
+					if strings.Contains(m.Content, "tool_limit") {
+						t.Errorf("flagship tool unexpectedly limited: %s", m.Content)
+					}
+				}
+				answer(w, agentReport)
+			default:
+				t.Errorf("unexpected request %d", reqNum.Load())
+			}
+		})
+		r.Agent = agent.Options{Enabled: true, MaxRounds: 4, MaxTools: 4, EscalationTools: 2, MaxTokens: 100000}
+		policy := tokenreview.DefaultRoutingPolicy()
+		policy.Enabled = true
+		policy.EscalateOnHigh = true
+		target := tokenreview.TierTarget{Reviewer: r.Next, OutputLimit: 100, RequestMetadata: r.RequestMetadata}
+		r.Routing = &tokenreview.RoutingRunnerOptions{Policy: policy, Cheap: target, Flagship: target}
+
+		sink := &ledger{}
+		res, err := r.ReviewTask(t.Context(), pullRequest(), "esc-flow", 1, sink)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := res.Metadata.Optimization.Agent; m.ToolCalls != 4 || m.EscalationTools != 2 {
+			t.Fatalf("unexpected metrics: %+v", m)
+		}
+	})
+
+	t.Run("no_escalation_path_uses_full_quota", func(t *testing.T) {
+		var reqNum atomic.Int32
+		r := agentRunner(t, func(w http.ResponseWriter, req agentRequest) {
+			if reqNum.Add(1) == 1 {
+				ask(w, tool("t1", "get_diff", `{}`), tool("t2", "get_diff", `{}`), tool("t3", "get_diff", `{}`), tool("t4", "get_diff", `{}`))
+				return
+			}
+			for _, m := range req.Messages[3:] {
+				if strings.Contains(m.Content, "tool_limit") {
+					t.Errorf("single model should not withhold escalation reserve: %s", m.Content)
+				}
+			}
+			answer(w, agentReport)
+		})
+		r.Agent = agent.Options{Enabled: true, MaxRounds: 4, MaxTools: 4, EscalationTools: 2, MaxTokens: 100000}
+		sink := &ledger{}
+		res, err := r.ReviewTask(t.Context(), pullRequest(), "single-full", 1, sink)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m := res.Metadata.Optimization.Agent; m.ToolCalls != 4 || m.EscalationTools != 0 {
+			t.Fatalf("expected full 4 tools with 0 active reserve, got %+v", m)
+		}
+	})
+}
+
 func TestAgentDualTierAsymmetricOutputAndRuntimeBudget(t *testing.T) {
 	// 场景 1：Cheap(Output=100) 与 Flagship(Output=400) 上限不同，Cheap 直接完成不应泄漏 300 预留额度，
 	// 后续高危触发升级时应能精确利用剩余预算完成 Flagship 复审。

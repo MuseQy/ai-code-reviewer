@@ -665,12 +665,12 @@
       margin: 4px 0 0;
     }
 
-    /* Workspace Split Columns */
+    /* Workspace Stacked Full-Width Flow */
     .columns {
       display: grid;
-      grid-template-columns: minmax(310px, 0.78fr) minmax(0, 1.38fr);
-      gap: 18px;
-      align-items: start;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: stretch;
     }
 
     .panel {
@@ -706,12 +706,41 @@
       padding: 20px 22px;
     }
 
+    /* Compact Horizontal Submit Composer */
+    #review-form {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .form-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .form-code {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     /* Form Controls */
     .formgrid {
       display: grid;
       grid-template-columns: 1fr 1.35fr;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 0;
     }
 
     label {
@@ -774,10 +803,13 @@
     /* macOS Translucent Dark Code Window */
     .editor {
       color-scheme: dark;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
       overflow: hidden;
-      margin: 7px 0 12px;
+      margin: 7px 0 0;
       background: linear-gradient(180deg, #1b2231 0%, var(--night) 100%);
       box-shadow:
         0 14px 30px -12px rgba(10, 18, 36, 0.34),
@@ -830,9 +862,10 @@
     .editor textarea {
       display: block;
       width: 100%;
-      height: 248px;
+      flex: 1;
+      height: 224px;
       resize: vertical;
-      min-height: 140px;
+      min-height: 215px;
       border: 0;
       padding: 14px 16px;
       color: #eaf1fa;
@@ -858,7 +891,7 @@
       font-family: var(--mono);
       font-size: 11.5px;
       color: var(--muted-soft);
-      margin-bottom: 4px;
+      margin-bottom: 0;
     }
 
     /* Primary iOS System Blue Button */
@@ -890,7 +923,7 @@
       width: 100%;
       padding: 11px 16px;
       border-radius: 14px;
-      margin-top: 8px;
+      margin-top: 0;
       font-size: 14px;
     }
 
@@ -943,8 +976,8 @@
       place-content: center;
       justify-items: center;
       text-align: center;
-      min-height: 360px;
-      padding: 32px;
+      min-height: 230px;
+      padding: 28px;
       gap: 10px;
       color: var(--muted);
       background: radial-gradient(ellipse at 50% 44%, rgba(0, 122, 255, 0.085) 0%, rgba(88, 86, 214, 0.04) 36%, transparent 68%);
@@ -1250,7 +1283,7 @@
         0 0 0 1px rgba(15, 23, 42, 0.15),
         inset 0 1px 0 rgba(255, 255, 255, 0.09);
       color: #e6edf7;
-      max-height: 410px;
+      max-height: 540px;
       overflow: auto;
       overscroll-behavior: contain;
       font: 12.5px/1.72 var(--mono);
@@ -1663,23 +1696,19 @@
     }
 
     #ledger .ledger {
-      font-size: 12px;
+      font-size: 12.5px;
     }
 
-    #ledger .ledger th {
-      padding: 9px 9px;
-      white-space: normal;
-      line-height: 1.35;
-    }
-
+    #ledger .ledger th,
     #ledger .ledger td {
-      padding: 9px 9px;
+      padding: 11px 14px;
+      white-space: nowrap;
     }
 
     #ledger .ledger .tier-pill,
     #ledger .ledger .badge {
-      padding: 2.5px 8px;
-      font-size: 11px;
+      padding: 3.5px 10px;
+      font-size: 12px;
     }
 
     .ledger td small {
@@ -1806,7 +1835,7 @@
 
     @media (min-width: 1500px) {
       .editor textarea {
-        height: 256px;
+        height: 244px;
       }
     }
 
@@ -1816,8 +1845,9 @@
         width: 95%;
       }
 
-      .columns {
-        grid-template-columns: minmax(270px, 0.84fr) minmax(0, 1.16fr);
+      #review-form {
+        grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+        gap: 16px;
       }
 
       .metric {
@@ -1827,6 +1857,13 @@
       .panel-head,
       .panel-body {
         padding: 15px 16px;
+      }
+    }
+
+    @media (max-width: 840px) {
+      #review-form {
+        grid-template-columns: 1fr;
+        gap: 14px;
       }
     }
 
@@ -2104,26 +2141,33 @@
               class="sample" id="sample-complex" type="button">并发样例（旗舰）</button></div>
         </div>
         <form class="panel-body" id="review-form">
-          <div class="formgrid"><label>语言<select id="language">
-                <option value="go">Go</option>
-                <option value="python">Python</option>
-                <option value="java">Java</option>
-                <option value="cpp">C++</option>
-                <option value="js">JavaScript</option>
-                <option value="typescript">TypeScript</option>
-              </select></label><label>仓库 <span>· 可选</span><input id="repo" maxlength="256" placeholder="owner/repo"
-                autocomplete="off"></label><label class="wide">文件名 <span>· 可选</span><input id="file" maxlength="512"
-                placeholder="例如 main.go" autocomplete="off"></label></div>
-          <label for="code">待审查代码</label>
-          <div class="editor">
-            <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true"><i
-                  class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></span>
-            </div><textarea id="code" required spellcheck="false" autocapitalize="off"
-              placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
+          <div class="form-side">
+            <div class="formgrid"><label>语言<select id="language">
+                  <option value="go">Go</option>
+                  <option value="python">Python</option>
+                  <option value="java">Java</option>
+                  <option value="cpp">C++</option>
+                  <option value="js">JavaScript</option>
+                  <option value="typescript">TypeScript</option>
+                </select></label><label>仓库 <span>· 可选</span><input id="repo" maxlength="256" placeholder="owner/repo"
+                  autocomplete="off"></label><label class="wide">文件名 <span>· 可选</span><input id="file" maxlength="512"
+                  placeholder="例如 main.go" autocomplete="off"></label></div>
+            <div class="form-submit"><button id="submit" class="primary submit" type="submit">提交异步审查
+                <span aria-hidden="true">↗</span></button>
+              <p class="form-msg" id="form-msg" role="status"></p>
+            </div>
           </div>
-          <div class="row small" id="code-size"></div><button id="submit" class="primary submit" type="submit">提交异步审查
-            <span aria-hidden="true">↗</span></button>
-          <p class="form-msg" id="form-msg" role="status"></p>
+          <div class="form-code">
+            <div class="code-head"><label for="code">待审查代码</label>
+              <div class="row small" id="code-size"></div>
+            </div>
+            <div class="editor">
+              <div class="editor-bar"><span id="editor-label">Go</span><span class="lights" aria-hidden="true"><i
+                    class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></span>
+              </div><textarea id="code" required spellcheck="false" autocapitalize="off"
+                placeholder="在此粘贴代码，或填入 Go 除零样例"></textarea>
+            </div>
+          </div>
         </form>
       </section>
       <section class="panel report-panel" id="report" aria-label="任务详情">
@@ -2623,9 +2667,10 @@
       if (!metrics && !traces.length) return;
       host.append(element('h3', 'PR Agent · 工具调用'));
       if (metrics) {
+        const toolCap = num(metrics.max_tools) + (metrics.escalation_reserved_tools ? '（含旗舰升级保底 ' + num(metrics.escalation_reserved_tools) + '）' : '');
         host.append(pairs([
           ['本次模型轮数', num(metrics.rounds)],
-          ['工具次数 / 上限', num(metrics.tool_calls) + ' / ' + num(metrics.max_tools)],
+          ['工具次数 / 上限', num(metrics.tool_calls) + ' / ' + toolCap],
           ['累计输入估算 / 输出预留', num(metrics.estimated_prompt_tokens) + ' / ' + num(metrics.reserved_output_tokens)],
           ['总预算', num(metrics.max_tokens) + ' Token'],
           ['复用分块', num(metrics.cached_chunks)]
